@@ -272,10 +272,17 @@ $('#speakBtn').addEventListener('click', () => state.order && speak(spokenTotal(
 $('#packedBtn').addEventListener('click', async () => {
   const next = NEXT_STATUS[state.order?.status];
   if (!next) return;
-  const order = await api(`/api/orders/${state.order.id}`, { method: 'PATCH', body: JSON.stringify({ status: next, replyLang: state.replyLang }) });
-  showOrder(order);
-  toast(`${order.id}: ${STATUS_LABEL[next]}`);
-  refreshBoard();
+  const button = $('#packedBtn');
+  button.disabled = true;
+  try {
+    const order = await api(`/api/orders/${state.order.id}`, { method: 'PATCH', body: JSON.stringify({ status: next, replyLang: state.replyLang }) });
+    showOrder(order);
+    toast(`${order.id}: ${STATUS_LABEL[next]}`);
+    refreshBoard();
+  } catch (error) {
+    toast(`Could not update order: ${error.message}`);
+    button.disabled = false;
+  }
 });
 
 $('#newOrderBtn').addEventListener('click', () => {
@@ -305,10 +312,16 @@ async function refreshBoard() {
 $('#board').addEventListener('click', async (e) => {
   const open = e.target.closest('[data-open]');
   const adv = e.target.closest('[data-advance]');
-  if (open) { showOrder(await api(`/api/orders/${open.dataset.open}?lang=${state.replyLang}`)); switchView('viewNew'); }
-  if (adv) {
-    await api(`/api/orders/${adv.dataset.advance}`, { method: 'PATCH', body: JSON.stringify({ status: adv.dataset.next }) });
-    refreshBoard();
+  try {
+    if (open) { showOrder(await api(`/api/orders/${open.dataset.open}?lang=${state.replyLang}`)); switchView('viewNew'); }
+    if (adv) {
+      adv.disabled = true;
+      await api(`/api/orders/${adv.dataset.advance}`, { method: 'PATCH', body: JSON.stringify({ status: adv.dataset.next }) });
+      await refreshBoard();
+    }
+  } catch (error) {
+    if (adv) adv.disabled = false;
+    toast(`Could not update order: ${error.message}`);
   }
 });
 
