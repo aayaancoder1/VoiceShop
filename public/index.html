@@ -9,8 +9,26 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="identity.css">
+  <link rel="stylesheet" href="onboarding.css">
 </head>
 <body>
+  <section id="onboarding" class="onboarding" aria-label="Set up VoiceShop" hidden>
+    <div class="onboard-story" aria-hidden="true">
+      <div class="story-brand"><img src="icon.svg" alt="" width="44" height="44"><span>VoiceShop</span></div>
+      <div class="story-scene">
+        <div class="story-speech"><span class="story-wave">▂ ▆ ▃ ▇ ▄ ▂ ▅ ▃</span><p>“Do kilo aata, ek Taaza…”</p></div>
+        <div class="story-arrow"></div>
+        <div class="story-receipt"><span>ORDER PREVIEW</span><div>Atta · 2 kg <b>₹90</b></div><div>Taaza · 1 <b>₹27</b></div><strong>Total <b>₹117</b></strong></div>
+      </div>
+      <p class="story-foot">From spoken order to a ready bill.</p>
+    </div>
+    <div class="onboard-panel">
+      <div class="onboard-top"><span id="onboardProgressText">Welcome</span><button id="onboardSkip" class="onboard-link" type="button">Skip setup</button></div>
+      <div class="onboard-progress" id="onboardProgress" aria-label="Setup progress"></div>
+      <div id="onboardContent" class="onboard-content" aria-live="polite"></div>
+      <div class="onboard-actions"><button id="onboardBack" class="onboard-secondary" type="button">Back</button><button id="onboardNext" class="onboard-primary" type="button">Continue</button></div>
+    </div>
+  </section>
   <header class="top">
     <div class="brand">
       <img src="icon.svg" alt="" width="36" height="36">
@@ -139,5 +157,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
+  <script src="onboarding.js"></script>
 </body>
 </html>
