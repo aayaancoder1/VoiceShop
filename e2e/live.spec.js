@@ -114,6 +114,23 @@ test('shop preferences save and reload', async ({ page }) => {
   }
 });
 
+test('all workspaces render without console errors or horizontal overflow', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(baseUrl);
+    for (const name of ['Home', 'New bill', 'Orders', 'Prices', 'Udhaar', 'Shop']) {
+      await page.getByRole('tab', { name: new RegExp(name) }).click();
+      const panel = await page.getByRole('tab', { name: new RegExp(name) }).getAttribute('aria-controls');
+      await expect(page.locator(`#${panel}`)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
 test('Udhaar entry requires confirmation and can be settled', async ({ page }) => {
   const customer = `Demo Credit ${Date.now()}`;
   await page.goto(baseUrl);
