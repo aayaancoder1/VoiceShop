@@ -37,6 +37,16 @@ npm start      # http://localhost:3000
 npm test       # parser and billing tests
 ```
 
+Browser checks for the UI use Playwright during development:
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
+With the Docker app running, set `LIVE_BASE_URL=http://127.0.0.1:3000` before `npm run test:e2e` to also run the live order, price, correction, and no-key upload checks. The live checks create demo orders in the local data volume.
+
 ## Optional keys
 
 Copy `.env.example` to `.env` and fill in what you have. Each key is optional.
@@ -62,10 +72,11 @@ voice note / mic ──► transcript ──► understanding ──► question
 - `server/llm.js`: optional Gemini step that returns only catalogue IDs and quantities, then gets validated.
 - `server/stt.js`: optional Sarvam speech-to-text for uploaded files.
 - `server/orders.js`: questions, spoken corrections and order status.
+- `server/prices.js`: local shop price overrides saved in `data/prices.json`.
 - `public/`: a mobile-first web app with no build step.
 - `test/`: `npm test`.
 
-There are no npm dependencies. The server uses only Node's standard library, so `docker compose up` has nothing to download beyond the Node image.
+The running server has no npm dependencies. Playwright is a development dependency and is not installed in the Docker image.
 
 ## Wispr Flow
 
