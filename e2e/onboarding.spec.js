@@ -23,6 +23,10 @@ test('first launch guides a judge to a real bill and survives refresh', async ({
   await expect(page.locator('#onboardTranscript')).toHaveValue(/do kilo aata/);
   await page.locator('#onboardNext').click();
   await expect(page.locator('#onboardContent')).toContainText('Check before making the bill');
+  await expect(page.locator('.onboard-receipt')).toContainText('Atta');
+  await expect(page.locator('.onboard-receipt')).toContainText('Estimated total');
+  await page.reload();
+  await expect(page.locator('.onboard-receipt')).toContainText('Amul Taaza');
   await page.locator('#onboardNext').click();
   await expect(page.locator('#onboardContent')).toContainText('Your first bill is ready');
   await page.reload();
