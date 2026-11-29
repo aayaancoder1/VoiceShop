@@ -1,0 +1,337 @@
+// VoiceShop front end. Plain JavaScript, no build step.
+const $ = (sel) => document.querySelector(sel);
+const state = { order: null, replyLang: 'hinglish', orders: [], samples: [] };
+const STATUS_LABEL = { new: '🆕 New', packed: '📦 Packed', delivered: '🛵 Delivered', paid: '✅ Paid' };
+const NEXT_STATUS = { new: 'packed', packed: 'delivered', delivered: 'paid' };
+const NEXT_LABEL = { new: 'Mark packed', packed: 'Mark delivered', delivered: 'Mark paid' };
+
+// ---------- helpers ----------
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: options.body && !(options.body instanceof Blob) ? { 'Content-Type': 'application/json', ...options.headers } : options.headers,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, data });
+  return data;
+}
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+const rupees = (x) => `₹${Number.isInteger(x) ? x : Number(x).toFixed(2)}`;
+const qtyText = (i) => (i.sellBy === 'kg' ? (i.qty < 1 ? `${Math.round(i.qty * 1000)} g` : `${i.qty} kg`) : `× ${i.qty}`);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function speak(text, lang = 'hi-IN') {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+
+function spokenTotal(order) {
+  const n = order.items.length;
+  return `${n} cheezein. Total ${Math.round(order.total)} rupaye.`;
+}
+
+// ---------- speech recognition (browser, no key needed) ----------
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function listen({ button, lang, onText, onDone, stateEl }) {
+  if (!Recognition) {
+    toast('Live mic needs Chrome or Edge. You can upload a voice note, type, or try a sample.');
+    return null;
+  }
+  const rec = new Recognition();
+  rec.lang = lang;
+  rec.continuous = true;
+  rec.interimResults = true;
+  let finalText = '';
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += `${r[0].transcript} `;
+      else interim += r[0].transcript;
+    }
+    onText((finalText + interim).trim());
+  };
+  rec.onerror = (e) => {
+    const msg = e.error === 'not-allowed' ? 'Microphone permission was blocked. Allow it in the address bar.' : `Mic error: ${e.error}`;
+    toast(msg);
+  };
+  rec.onend = () => {
+    button.classList.remove('listening');
+    if (stateEl) stateEl.textContent = 'Tap the mic and speak';
+    onDone(finalText.trim());
+  };
+  rec.start();
+  button.classList.add('listening');
+  if (stateEl) stateEl.textContent = 'Listening… tap again to stop';
+  return rec;
+}
+
+let activeRec = null;
+function toggleListen(opts) {
+  if (activeRec) { activeRec.stop(); activeRec = null; return; }
+  activeRec = listen({ ...opts, onDone: (t) => { activeRec = null; opts.onDone(t); } });
+}
+
+// ---------- new order ----------
+$('#micBtn').addEventListener('click', () => {
+  toggleListen({
+    button: $('#micBtn'),
+    lang: $('#lang').value,
+    stateEl: $('#micState'),
+    onText: (t) => { $('#transcript').value = t; },
+    onDone: (t) => { if (t) { $('#transcript').value = t; makeBill('live_mic'); } },
+  });
+});
+
+$('#sampleSelect').addEventListener('change', (e) => {
+  const s = state.samples.find((x) => x.id === e.target.value);
+  if (!s) return;
+  $('#transcript').value = s.transcript;
+  $('#customer').value = s.customer || '';
+  e.target.value = '';
+  makeBill('sample');
+});
+
+$('#audioFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  $('#micState').textContent = `Transcribing ${file.name}…`;
+  try {
+    const out = await api('/api/transcribe', {
+      method: 'POST', body: file, headers: { 'Content-Type': file.type || 'audio/ogg', 'X-Filename': file.name },
+    });
+    $('#transcript').value = out.transcript;
+    $('#micState').textContent = 'Transcribed. Check it, then make the bill.';
+    if (out.transcript) makeBill('voice_note');
+  } catch (err) {
+    $('#micState').textContent = 'Tap the mic and speak';
+    toast(err.status === 501 ? 'Voice-note transcription key not set. Play the note aloud and use the mic instead.' : err.message);
+  }
+});
+
+$('#makeBill').addEventListener('click', () => makeBill('text'));
+
+async function makeBill(source) {
+  const transcript = $('#transcript').value.trim();
+  if (!transcript) { toast('Speak, upload or paste an order first.'); return; }
+  const btn = $('#makeBill');
+  btn.disabled = true;
+  btn.textContent = 'Reading the order…';
+  try {
+    const order = await api('/api/orders', {
+      method: 'POST',
+      body: JSON.stringify({ transcript, source, customer: $('#customer').value, phone: $('#phone').value, language: $('#lang').value, replyLang: state.replyLang }),
+    });
+    showOrder(order);
+    $('#feedback').textContent = '';
+    if (order.clarifications.length) speak(`Ek sawaal: ${order.clarifications[0].groupName} kaunsa?`);
+    else speak(spokenTotal(order));
+    refreshBoard();
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🧾 Make the bill';
+  }
+}
+
+// ---------- order view ----------
+function showOrder(order) {
+  state.order = order;
+  $('#orderCard').classList.remove('hidden');
+  $('#orderTitle').textContent = `${order.id}${order.customer ? ` · ${order.customer}` : ''}`;
+  $('#orderMeta').textContent = `${new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${STATUS_LABEL[order.status]}`;
+  $('#orderTranscript').textContent = order.transcript;
+
+  const chips = [];
+  if (order.deliveryNote) chips.push(`🕒 ${order.deliveryNote}`);
+  chips.push(`🧠 ${order.engine}`);
+  $('#orderChips').innerHTML = chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('');
+
+  $('#questions').innerHTML = order.clarifications.map((c) => `
+    <div class="question">
+      <p>❓ Which ${esc(c.groupName)}? <span class="small">(heard “${esc(c.heard)}”${c.qty !== 1 ? `, ${c.qty}` : ''})</span></p>
+      <div class="row">
+        ${c.options.map((id) => `<button class="btn" data-resolve="${esc(c.id)}" data-product="${esc(id)}">${esc(productName(id))}</button>`).join('')}
+      </div>
+      <p class="small">Or say it: ${c.options.map((id) => `“${esc(spokenHint(id))}”`).join(' or ')}</p>
+    </div>`).join('');
+
+  $('#items').innerHTML = order.items.length ? order.items.map((i) => `
+    <li class="item">
+      <div><div class="name">${esc(i.name)}</div><div class="heardas">${rupees(i.unitPrice)} ${i.sellBy === 'kg' ? 'per kg' : 'each'}</div></div>
+      <div class="qty">
+        <button aria-label="Less ${esc(i.name)}" data-step="-1" data-product="${esc(i.productId)}">−</button>
+        <span>${esc(qtyText(i))}</span>
+        <button aria-label="More ${esc(i.name)}" data-step="1" data-product="${esc(i.productId)}">+</button>
+      </div>
+      <div class="line">${rupees(i.lineTotal)}</div>
+    </li>`).join('') : '<li class="empty">No items yet. Answer the question above or speak a correction.</li>';
+
+  const um = $('#unmatched');
+  um.classList.toggle('hidden', !order.unmatched.length);
+  um.textContent = order.unmatched.length ? `⚠️ Not in your catalogue: ${order.unmatched.join(' · ')}` : '';
+
+  $('#total').textContent = rupees(order.total);
+  $('#replyText').textContent = order.reply;
+  const phone = order.phone ? (order.phone.length === 10 ? `91${order.phone}` : order.phone) : '';
+  $('#waBtn').href = `https://wa.me/${phone}?text=${encodeURIComponent(order.reply)}`;
+  $('#packedBtn').textContent = NEXT_STATUS[order.status] ? `📦 ${NEXT_LABEL[order.status]}` : '✅ Paid';
+  $('#packedBtn').disabled = !NEXT_STATUS[order.status];
+}
+
+let catalogue = {};
+const productName = (id) => catalogue[id]?.name || id;
+// A short phrase the shopkeeper can say to pick this option, e.g. "taaza wala" or "500 gram wala".
+function spokenHint(id) {
+  const p = catalogue[id];
+  if (!p) return id;
+  if (p.aliases?.length) return `${p.aliases[0]} wala`;
+  return p.size ? `${p.size >= 1000 ? `${p.size / 1000} kilo` : `${p.size} gram`} wala` : p.name;
+}
+
+$('#questions').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-resolve]');
+  if (!b) return;
+  const out = await api(`/api/orders/${state.order.id}/resolve`, {
+    method: 'POST', body: JSON.stringify({ clarificationId: b.dataset.resolve, productId: b.dataset.product, replyLang: state.replyLang }),
+  }).catch((err) => toast(err.message));
+  if (out) afterChange(out);
+});
+
+$('#items').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-step]');
+  if (!b) return;
+  const item = state.order.items.find((i) => i.productId === b.dataset.product);
+  const step = item.sellBy === 'kg' ? (item.qty < 1 || (item.qty === 1 && b.dataset.step === '-1') ? 0.25 : 0.5) : 1;
+  const qty = Math.round((item.qty + Number(b.dataset.step) * step) * 100) / 100;
+  const order = await api(`/api/orders/${state.order.id}`, {
+    method: 'PATCH', body: JSON.stringify({ productId: item.productId, qty, replyLang: state.replyLang }),
+  }).catch((err) => toast(err.message));
+  if (order) { showOrder(order); refreshBoard(); }
+});
+
+async function applyCorrection(text) {
+  if (!text || !state.order) return;
+  try {
+    const out = await api(`/api/orders/${state.order.id}/command`, {
+      method: 'POST', body: JSON.stringify({ text, replyLang: state.replyLang }),
+    });
+    afterChange(out);
+  } catch (err) { toast(err.message); }
+}
+
+function afterChange({ message, order }) {
+  showOrder(order);
+  $('#feedback').textContent = `✓ ${message}`;
+  speak(order.clarifications.length ? `${message}. Ab ${order.clarifications[0].groupName} kaunsa?` : `${message}. ${spokenTotal(order)}`);
+  refreshBoard();
+}
+
+$('#fixMic').addEventListener('click', () => {
+  toggleListen({
+    button: $('#fixMic'),
+    lang: $('#lang').value,
+    onText: (t) => { $('#fixText').value = t; },
+    onDone: (t) => { if (t) { applyCorrection(t); $('#fixText').value = ''; } },
+  });
+});
+
+$('#fixForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  applyCorrection($('#fixText').value.trim());
+  $('#fixText').value = '';
+});
+
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', async () => {
+  document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
+  state.replyLang = b.dataset.lang;
+  if (state.order) showOrder(await api(`/api/orders/${state.order.id}?lang=${state.replyLang}`));
+}));
+
+$('#copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#replyText').textContent); toast('Reply copied'); }
+  catch { toast('Copy blocked by the browser. Select the text and copy it.'); }
+});
+$('#speakBtn').addEventListener('click', () => state.order && speak(spokenTotal(state.order)));
+
+$('#packedBtn').addEventListener('click', async () => {
+  const next = NEXT_STATUS[state.order?.status];
+  if (!next) return;
+  const order = await api(`/api/orders/${state.order.id}`, { method: 'PATCH', body: JSON.stringify({ status: next, replyLang: state.replyLang }) });
+  showOrder(order);
+  toast(`${order.id}: ${STATUS_LABEL[next]}`);
+  refreshBoard();
+});
+
+$('#newOrderBtn').addEventListener('click', () => {
+  state.order = null;
+  $('#orderCard').classList.add('hidden');
+  ['#transcript', '#customer', '#phone'].forEach((s) => { $(s).value = ''; });
+  $('#transcript').focus();
+});
+
+// ---------- board ----------
+async function refreshBoard() {
+  state.orders = await api('/api/orders').catch(() => state.orders);
+  $('#orderCount').textContent = state.orders.filter((o) => o.status !== 'paid').length;
+  $('#board').innerHTML = Object.keys(STATUS_LABEL).map((status) => {
+    const list = state.orders.filter((o) => o.status === status);
+    return `<div class="col"><h3>${STATUS_LABEL[status]} <span class="count">${list.length}</span></h3>
+      ${list.map((o) => `<div class="ocard">
+        <div class="top-line"><span>${esc(o.customer || o.id)}</span><span>${rupees(o.total)}</span></div>
+        <p>${esc(o.id)} · ${o.items.length} items${o.clarifications.length ? ' · ❓ question open' : ''}${o.deliveryNote ? ` · ${esc(o.deliveryNote)}` : ''}</p>
+        <div class="row"><button class="btn ghost" data-open="${esc(o.id)}">Open</button>
+        ${NEXT_STATUS[status] ? `<button class="btn primary" data-advance="${esc(o.id)}" data-next="${NEXT_STATUS[status]}">${NEXT_LABEL[status]}</button>` : ''}</div>
+      </div>`).join('') || '<p class="muted small">Nothing here</p>'}</div>`;
+  }).join('');
+}
+
+$('#board').addEventListener('click', async (e) => {
+  const open = e.target.closest('[data-open]');
+  const adv = e.target.closest('[data-advance]');
+  if (open) { showOrder(await api(`/api/orders/${open.dataset.open}?lang=${state.replyLang}`)); switchView('viewNew'); }
+  if (adv) {
+    await api(`/api/orders/${adv.dataset.advance}`, { method: 'PATCH', body: JSON.stringify({ status: adv.dataset.next }) });
+    refreshBoard();
+  }
+});
+
+function switchView(id) {
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === id)));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== id));
+}
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
+
+// ---------- start ----------
+(async function init() {
+  try {
+    const [health, samples, cat] = await Promise.all([api('/api/health'), api('/api/samples'), api('/api/catalogue')]);
+    $('#shopName').textContent = health.shop.name;
+    $('#engines').innerHTML = [
+      `<span class="pill ${health.understanding.startsWith('gemini') ? 'on' : ''}">🧠 Understanding: ${esc(health.understanding)}</span>`,
+      `<span class="pill ${health.speechToText.startsWith('sarvam') ? 'on' : ''}">🎧 Voice-note upload: ${esc(health.speechToText)}</span>`,
+      `<span class="pill ${Recognition ? 'on' : ''}">🎙️ Live mic: ${Recognition ? 'browser' : 'not supported here'}</span>`,
+    ].join('');
+    state.samples = samples;
+    $('#sampleSelect').insertAdjacentHTML('beforeend', samples.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join(''));
+    catalogue = Object.fromEntries(cat.products.map((p) => [p.id, p]));
+  } catch (err) {
+    toast(`Could not reach the server: ${err.message}`);
+  }
+  refreshBoard();
+})();

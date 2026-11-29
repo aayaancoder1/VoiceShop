@@ -1,0 +1,171 @@
+// VoiceShop server: zero dependencies, so `docker compose up` needs nothing but Node.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const { PRODUCTS, GROUPS } = require('./catalogue');
+const { parseOrderText } = require('./parser');
+const { replyText, upiLink } = require('./billing');
+const orders = require('./orders');
+const store = require('./store');
+const llm = require('./llm');
+const stt = require('./stt');
+const samples = require('./samples');
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const SHOP = {
+  name: process.env.SHOP_NAME || 'Sharma General Store',
+  upiId: process.env.SHOP_UPI_ID || 'sharmastore@upi',
+};
+const MAX_BODY = 15 * 1024 * 1024;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+};
+
+function send(res, status, body, headers = {}) {
+  const isJson = typeof body !== 'string' && !Buffer.isBuffer(body);
+  res.writeHead(status, { 'Content-Type': isJson ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8', ...headers });
+  res.end(isJson ? JSON.stringify(body) : body);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(Object.assign(new Error('Body too large'), { status: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+async function readJson(req) {
+  const buf = await readBody(req);
+  if (!buf.length) return {};
+  try { return JSON.parse(buf.toString('utf8')); } catch { throw Object.assign(new Error('Invalid JSON'), { status: 400 }); }
+}
+
+function serveStatic(req, res) {
+  const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = path.normalize(path.join(PUBLIC_DIR, urlPath === '/' ? 'index.html' : urlPath));
+  if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, 'Forbidden');
+  fs.readFile(file, (err, data) => {
+    if (err) return send(res, 404, 'Not found');
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+}
+
+async function understand(transcript) {
+  if (llm.enabled()) {
+    try {
+      return { parsed: await llm.parseWithGemini(transcript), engine: `gemini (${llm.MODEL})` };
+    } catch (err) {
+      console.warn(`Gemini failed, using built-in parser: ${err.message}`);
+      return { parsed: parseOrderText(transcript), engine: 'built-in (Gemini failed)' };
+    }
+  }
+  return { parsed: parseOrderText(transcript), engine: 'built-in' };
+}
+
+function withReply(order, lang) {
+  return { ...order, reply: replyText(order, SHOP, lang), upi: upiLink(order, SHOP) };
+}
+
+const routes = [
+  ['GET', /^\/api\/health$/, async () => ({
+    ok: true, shop: SHOP,
+    understanding: llm.enabled() ? `gemini (${llm.MODEL})` : 'built-in',
+    speechToText: stt.enabled() ? `sarvam (${stt.MODEL})` : 'key not set',
+  })],
+  ['GET', /^\/api\/catalogue$/, async () => ({ products: PRODUCTS, groups: GROUPS })],
+  ['GET', /^\/api\/samples$/, async () => samples],
+  ['GET', /^\/api\/orders$/, async () => store.all()],
+
+  ['POST', /^\/api\/orders$/, async (req) => {
+    const body = await readJson(req);
+    const transcript = String(body.transcript || '').trim();
+    if (!transcript) return [400, { error: 'Say or paste an order first.' }];
+    if (transcript.length > 4000) return [400, { error: 'That order is too long.' }];
+    const { parsed, engine } = await understand(transcript);
+    const order = orders.createOrder({ transcript, parsed, engine, source: body.source, customer: body.customer, phone: body.phone, language: body.language });
+    return [201, withReply(order, body.replyLang)];
+  }],
+
+  ['GET', /^\/api\/orders\/([\w-]+)$/, async (req, [id], url) => {
+    const order = store.find(id);
+    return order ? withReply(order, url.searchParams.get('lang')) : [404, { error: 'Order not found' }];
+  }],
+
+  ['POST', /^\/api\/orders\/([\w-]+)\/command$/, async (req, [id]) => {
+    const order = store.find(id);
+    if (!order) return [404, { error: 'Order not found' }];
+    const body = await readJson(req);
+    const text = String(body.text || '').trim();
+    if (!text) return [400, { error: 'Nothing was said.' }];
+    const message = orders.applyCommand(order, text);
+    return { message, order: withReply(order, body.replyLang) };
+  }],
+
+  ['POST', /^\/api\/orders\/([\w-]+)\/resolve$/, async (req, [id]) => {
+    const order = store.find(id);
+    if (!order) return [404, { error: 'Order not found' }];
+    const body = await readJson(req);
+    const message = orders.resolveClarification(order, body.clarificationId, body.productId);
+    if (!message) return [400, { error: 'That choice is not available.' }];
+    return { message, order: withReply(order, body.replyLang) };
+  }],
+
+  ['PATCH', /^\/api\/orders\/([\w-]+)$/, async (req, [id]) => {
+    const order = store.find(id);
+    if (!order) return [404, { error: 'Order not found' }];
+    const body = await readJson(req);
+    if (body.status && !orders.setStatus(order, body.status)) return [400, { error: 'Unknown status' }];
+    if (body.productId && !orders.setQty(order, body.productId, Number(body.qty))) return [400, { error: 'Item not in order' }];
+    if (typeof body.customer === 'string') { order.customer = body.customer.trim(); store.save(); }
+    return withReply(order, body.replyLang);
+  }],
+
+  ['POST', /^\/api\/transcribe$/, async (req) => {
+    if (!stt.enabled()) return [501, { error: 'key not set', detail: 'Set SARVAM_API_KEY to transcribe uploaded voice notes. Live mic and samples still work.' }];
+    const audio = await readBody(req);
+    if (!audio.length) return [400, { error: 'No audio received' }];
+    const name = String(req.headers['x-filename'] || 'voice-note').replace(/[^\w.-]/g, '_');
+    return stt.transcribe(audio, req.headers['content-type'], name);
+  }],
+
+  ['POST', /^\/api\/reset$/, async () => { store.clear(); return { ok: true }; }],
+];
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (!url.pathname.startsWith('/api/')) return serveStatic(req, res);
+  const route = routes.find(([method, re]) => method === req.method && re.test(url.pathname));
+  if (!route) return send(res, 404, { error: 'No such API route' });
+  try {
+    const params = url.pathname.match(route[1]).slice(1);
+    const out = await route[2](req, params, url);
+    // Handlers return either data, or [statusCode, body] for non-200 replies.
+    if (Array.isArray(out) && out.length === 2 && typeof out[0] === 'number') send(res, out[0], out[1]);
+    else send(res, 200, out);
+  } catch (err) {
+    console.error(err);
+    send(res, err.status || 500, { error: err.status ? err.message : 'Something went wrong on the server.', detail: err.message });
+  }
+});
+
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`VoiceShop running on http://localhost:${PORT}`);
+    console.log(`Understanding: ${llm.enabled() ? `Gemini (${llm.MODEL})` : 'built-in Hinglish parser (no key needed)'}`);
+    console.log(`Voice-note transcription: ${stt.enabled() ? `Sarvam (${stt.MODEL})` : 'key not set (live mic + samples still work)'}`);
+  });
+}
+
+module.exports = server;

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>VoiceShop</title>
+  <meta name="description" content="Turn customers' WhatsApp voice-note orders into a bill and a ready-to-send reply.">
+  <meta name="theme-color" content="#047857">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="36" height="36">
+      <div>
+        <h1>VoiceShop</h1>
+        <p id="shopName" class="muted">Loading…</p>
+      </div>
+    </div>
+    <div class="engines" id="engines" aria-label="Services in use"></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tabNew" aria-selected="true" data-view="viewNew">🎙️ New order</button>
+    <button role="tab" id="tabBoard" aria-selected="false" data-view="viewBoard">📦 Orders <span id="orderCount" class="count">0</span></button>
+  </nav>
+
+  <main>
+    <!-- NEW ORDER -->
+    <section id="viewNew" class="view">
+      <div class="card" id="inputCard">
+        <h2>Customer's voice note</h2>
+        <p class="muted">Play the customer's voice note next to the phone, speak it yourself, upload the audio file, or try a sample.</p>
+
+        <div class="mic-row">
+          <button id="micBtn" class="mic" aria-label="Start listening">
+            <span class="mic-ring"></span>
+            <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+          </button>
+          <div class="mic-side">
+            <label for="lang" class="small">Language</label>
+            <select id="lang">
+              <option value="hi-IN">Hindi / Hinglish (हिंदी)</option>
+              <option value="en-IN">English (India)</option>
+              <option value="bn-IN">Bengali (needs Gemini key)</option>
+              <option value="ta-IN">Tamil (needs Gemini key)</option>
+              <option value="te-IN">Telugu (needs Gemini key)</option>
+              <option value="mr-IN">Marathi (needs Gemini key)</option>
+            </select>
+            <p id="micState" class="small muted" aria-live="polite">Tap the mic and speak</p>
+          </div>
+        </div>
+
+        <label for="transcript" class="small">What we heard (you can edit it)</label>
+        <textarea id="transcript" rows="4" placeholder="e.g. Bhaiya do kilo aata, ek Amul Taaza aur woh wala Surf, chhota wala. Shaam tak bhej dena."></textarea>
+        <p class="flow-tip small"><strong>Works with Wispr Flow:</strong> if Flow is on this phone or laptop, tap the box above and dictate the order with Flow. It types into VoiceShop like any other app.</p>
+
+        <div class="row wrap">
+          <label class="btn ghost" for="audioFile">⬆️ Upload voice note</label>
+          <input id="audioFile" type="file" accept="audio/*,.ogg,.opus,.m4a,.mp3,.wav" hidden>
+          <select id="sampleSelect" aria-label="Try a sample order">
+            <option value="">📋 Try a sample order…</option>
+          </select>
+        </div>
+
+        <div class="row wrap">
+          <input id="customer" placeholder="Customer name (optional)" autocomplete="off">
+          <input id="phone" placeholder="WhatsApp number (optional)" inputmode="tel" autocomplete="off">
+        </div>
+
+        <button id="makeBill" class="btn primary big">🧾 Make the bill</button>
+      </div>
+
+      <div class="card hidden" id="orderCard" aria-live="polite">
+        <div class="order-head">
+          <div>
+            <h2 id="orderTitle">Order</h2>
+            <p class="small muted" id="orderMeta"></p>
+          </div>
+          <div class="chips" id="orderChips"></div>
+        </div>
+
+        <details class="heard"><summary>What the customer said</summary><p id="orderTranscript"></p></details>
+
+        <div id="questions"></div>
+
+        <ul id="items" class="items"></ul>
+        <p id="unmatched" class="warn hidden"></p>
+
+        <div class="total-row">
+          <span>Total</span>
+          <strong id="total">₹0</strong>
+        </div>
+
+        <div class="fix">
+          <button id="fixMic" class="btn mic-small" aria-label="Speak a correction">🎙️ Speak a correction</button>
+          <form id="fixForm" class="row">
+            <input id="fixText" placeholder="Coke hata do · aata teen kilo kar do · ek Maggi aur" aria-label="Correction">
+            <button class="btn ghost" type="submit">Apply</button>
+          </form>
+          <p id="feedback" class="feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="reply">
+          <div class="row between">
+            <h3>Reply to customer</h3>
+            <div class="seg" role="group" aria-label="Reply language">
+              <button data-lang="hinglish" class="on">Hinglish</button>
+              <button data-lang="hi">हिंदी</button>
+              <button data-lang="en">English</button>
+            </div>
+          </div>
+          <pre id="replyText"></pre>
+          <div class="row wrap">
+            <a id="waBtn" class="btn whatsapp" target="_blank" rel="noopener">💬 Send on WhatsApp</a>
+            <button id="copyBtn" class="btn ghost">📋 Copy</button>
+            <button id="speakBtn" class="btn ghost">🔊 Read total aloud</button>
+          </div>
+        </div>
+
+        <div class="row between">
+          <button id="newOrderBtn" class="btn ghost">＋ Next voice note</button>
+          <button id="packedBtn" class="btn primary">📦 Mark packed</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOARD -->
+    <section id="viewBoard" class="view hidden">
+      <div class="board" id="board"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

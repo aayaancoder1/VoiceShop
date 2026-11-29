@@ -1,0 +1,15 @@
+{
+  "name": "voiceshop",
+  "version": "0.1.0",
+  "description": "Turn customers' WhatsApp voice-note orders into a bill and a ready-to-send reply. Built for Indian kirana stores.",
+  "main": "server/index.js",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,20 @@
+services:
+  voiceshop:
+    build: .
+    ports:
+      - "3000:3000"
+    # Every key is optional. Without them the app still starts and works with the
+    # built-in Hinglish parser, live browser speech recognition and sample orders.
+    environment:
+      - SHOP_NAME=${SHOP_NAME:-Sharma General Store}
+      - SHOP_UPI_ID=${SHOP_UPI_ID:-sharmastore@upi}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - SARVAM_STT_MODEL=${SARVAM_STT_MODEL:-saarika:v2.5}
+    volumes:
+      - voiceshop-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  voiceshop-data:
