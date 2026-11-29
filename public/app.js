@@ -138,8 +138,10 @@ async function makeBill(source) {
     });
     showOrder(order);
     $('#feedback').textContent = '';
-    if (order.clarifications.length) speak(`Ek sawaal: ${order.clarifications[0].groupName} kaunsa?`);
-    else speak(spokenTotal(order));
+    if (state.shop?.voiceFeedback !== false) {
+      if (order.clarifications.length) speak(`Ek sawaal: ${order.clarifications[0].groupName} kaunsa?`);
+      else speak(spokenTotal(order));
+    }
     refreshBoard();
   } catch (err) {
     toast(err.message);
@@ -238,7 +240,7 @@ async function applyCorrection(text) {
 function afterChange({ message, order }) {
   showOrder(order);
   $('#feedback').textContent = `✓ ${message}`;
-  speak(order.clarifications.length ? `${message}. Ab ${order.clarifications[0].groupName} kaunsa?` : `${message}. ${spokenTotal(order)}`);
+  if (state.shop?.voiceFeedback !== false) speak(order.clarifications.length ? `${message}. Ab ${order.clarifications[0].groupName} kaunsa?` : `${message}. ${spokenTotal(order)}`);
   refreshBoard();
 }
 
@@ -373,6 +375,44 @@ $('#homeRecent').addEventListener('click', async (event) => {
 $('#homeAllOrders').addEventListener('click', () => switchView('viewBoard'));
 document.addEventListener('voiceshop:order-created', refreshBoard);
 
+function showShopSettings(shop) {
+  state.shop = shop;
+  $('#shopName').textContent = shop.name;
+  $('#settingsName').value = shop.name;
+  $('#settingsOwner').value = shop.owner || '';
+  $('#settingsUpi').value = shop.upiId || '';
+  $('#settingsLanguage').value = shop.language || 'hi-IN';
+  $('#settingsReply').value = shop.replyLanguage || 'hinglish';
+  $('#settingsVoice').checked = shop.voiceFeedback !== false;
+  $('#lang').value = shop.language || 'hi-IN';
+  state.replyLang = shop.replyLanguage || 'hinglish';
+  renderHome();
+}
+
+$('#shopSettingsForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = $('#saveSettings');
+  const status = $('#settingsStatus');
+  button.disabled = true;
+  status.textContent = 'Saving shop settings…';
+  try {
+    const response = await api('/api/shop', { method: 'PATCH', body: JSON.stringify({
+      name: $('#settingsName').value, owner: $('#settingsOwner').value,
+      upiId: $('#settingsUpi').value, language: $('#settingsLanguage').value,
+      replyLanguage: $('#settingsReply').value, voiceFeedback: $('#settingsVoice').checked,
+    }) });
+    showShopSettings(response.shop);
+    status.textContent = 'Shop settings saved.';
+  } catch (error) {
+    status.textContent = `Could not save: ${error.message}`;
+  } finally { button.disabled = false; }
+});
+
+$('#restartTour').addEventListener('click', () => {
+  localStorage.removeItem('voiceshop:onboarding:v1');
+  location.reload();
+});
+
 $('#board').addEventListener('click', async (e) => {
   const open = e.target.closest('[data-open]');
   const adv = e.target.closest('[data-advance]');
@@ -456,10 +496,7 @@ $('#priceList').addEventListener('submit', async (event) => {
 (async function init() {
   try {
     const [health, samples, cat] = await Promise.all([api('/api/health'), api('/api/samples'), api('/api/catalogue')]);
-    $('#shopName').textContent = health.shop.name;
-    state.shop = health.shop;
-    $('#lang').value = health.shop.language || 'hi-IN';
-    state.replyLang = health.shop.replyLanguage || 'hinglish';
+    showShopSettings(health.shop);
     $('#engines').innerHTML = [
       `<span class="pill ${health.understanding.startsWith('gemini') ? 'on' : ''}">Understanding: ${esc(health.understanding)}</span>`,
       `<span class="pill ${health.speechToText.startsWith('sarvam') ? 'on' : ''}">🎧 Voice-note upload: ${esc(health.speechToText)}</span>`,
