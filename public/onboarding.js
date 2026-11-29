@@ -15,6 +15,9 @@
   data = { step: 0, mode: 'demo', language: 'hi-IN', replyLanguage: 'hinglish', voiceFeedback: true, heard: '', ...data };
   let recognition;
   let createdOrder;
+  let preview;
+  let catalogue = [];
+  let choices = {};
 
   function save() { localStorage.setItem(key, JSON.stringify(data)); }
   function message(text) { const node = content.querySelector('#onboardError'); if (node) node.textContent = text; }
@@ -89,8 +92,16 @@
         <p class="onboard-demo-note">Sample order · Prices are illustrative and can be edited later.</p>`, 'Practice');
       next.textContent = 'Review words';
     } else if (stage === 'preview') {
-      content.innerHTML = shell('Check before making the bill.', `<p>This is what VoiceShop will interpret. Go back to fix a word, or create the bill now.</p>
-        <div class="onboard-receipt"><strong>Heard order</strong><p>${escape(data.heard)}</p></div>
+      const selected = (preview?.clarifications || []).map((question) => {
+        const product = catalogue.find((item) => item.id === choices[question.groupId]);
+        return product ? { ...product, qty: question.qty, lineTotal: product.price * question.qty } : null;
+      }).filter(Boolean);
+      const items = [...(preview?.items || []), ...selected];
+      const total = items.reduce((sum, item) => sum + item.lineTotal, 0);
+      content.innerHTML = shell('Check before making the bill.', `<p>These are the items VoiceShop understood. Go back to fix the words, or confirm the bill.</p>
+        <div class="onboard-receipt"><strong>Heard order</strong><p>${escape(data.heard)}</p>${items.map((item) => `<div><span>${escape(item.name)} · ${escape(item.qty)} ${item.sellBy === 'kg' ? 'kg' : 'pc'}</span><b>₹${item.lineTotal}</b></div>`).join('')}<strong><span>Estimated total</span><span>₹${total}</span></strong></div>
+        ${(preview?.clarifications || []).map((question) => `<div class="onboard-variant"><p>Which ${escape(question.groupName)}?</p>${question.options.map((id) => { const product = catalogue.find((item) => item.id === id); return product ? `<button type="button" data-onboard-group="${escape(question.groupId)}" data-onboard-product="${escape(id)}" aria-pressed="${choices[question.groupId] === id}">${escape(product.name)} · ₹${product.price}</button>` : ''; }).join('')}</div>`).join('')}
+        ${preview?.unmatched?.length ? `<p class="onboard-demo-note">Not found in catalogue: ${preview.unmatched.map(escape).join(', ')}</p>` : ''}
         <p class="onboard-demo-note">${data.mode === 'demo' ? 'Demo sample · ' : ''}Creating this bill saves it in the shared shop.</p>`, 'Confirm');
       next.textContent = 'Create first bill';
     } else {
@@ -108,6 +119,18 @@
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not save your shop. Try again.');
     return result.shop;
+  }
+
+  async function loadPreview() {
+    const [response, catalogueResponse] = await Promise.all([
+      fetch('/api/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ transcript: data.heard }) }),
+      fetch('/api/catalogue'),
+    ]);
+    preview = await response.json();
+    if (!response.ok) throw new Error(preview.error || 'Could not understand that order. Try again.');
+    if (!preview.items.length && !preview.clarifications.length) throw new Error('No catalogue items found. Try the sample order or name a product.');
+    if (!catalogueResponse.ok) throw new Error('Could not load shop prices. Try again.');
+    catalogue = (await catalogueResponse.json()).products;
   }
 
   async function advance() {
@@ -130,9 +153,11 @@
       if (stage === 'practice') {
         data.heard = content.querySelector('#onboardTranscript').value.trim();
         if (!data.heard) throw new Error('Speak, type, or choose the sample order first.');
+        await loadPreview();
+        choices = {};
       }
       if (stage === 'preview') {
-        const response = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ transcript: data.heard, source: data.mode === 'demo' ? 'sample' : 'onboarding', replyLang: data.replyLanguage, language: data.language }) });
+        const response = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ transcript: data.heard, choices, source: data.mode === 'demo' ? 'sample' : 'onboarding', replyLang: data.replyLanguage, language: data.language }) });
         createdOrder = await response.json();
         if (!response.ok) throw new Error(createdOrder.error || 'Could not create the bill. Try again.');
         data.firstOrderId = createdOrder.id;
@@ -146,6 +171,8 @@
   }
 
   content.addEventListener('click', async (event) => {
+    const variant = event.target.closest('[data-onboard-product]');
+    if (variant) { choices[variant.dataset.onboardGroup] = variant.dataset.onboardProduct; render(); return; }
     const mode = event.target.closest('[data-mode]');
     const language = event.target.closest('[data-language]');
     if (mode) { data.mode = mode.dataset.mode; save(); render(); }
@@ -198,6 +225,8 @@
         .then((response) => response.ok ? response.json() : null)
         .then((order) => { createdOrder = order; render(); })
         .catch(render);
+    } else if (steps[data.step] === 'preview' && data.heard) {
+      loadPreview().then(render).catch((error) => { setStep(steps.indexOf('practice')); message(error.message); });
     } else render();
   }
 })();

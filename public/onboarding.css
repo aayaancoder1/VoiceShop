@@ -44,6 +44,11 @@ body.onboarding-open > :not(#onboarding):not(script) { display: none !important;
 .onboard-receipt { background: white; padding: 16px; border: 1px solid #dddde9; max-width: 380px; }
 .onboard-receipt div { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #e8e8ef; }
 .onboard-receipt strong { display: flex; justify-content: space-between; font-size: 1.3rem; padding-top: 12px; }
+.onboard-variant { max-width: 380px; margin-top: 15px; padding: 12px; background: #fff2d6; }
+.onboard-variant p { margin: 0 0 9px; color: #824713; font-size: .9rem; font-weight: 750; }
+.onboard-variant button { margin: 0 7px 7px 0; padding: 9px 11px; border: 1px solid #d8b36b; border-radius: 5px; background: #fffdf8; color: #332415; font: inherit; cursor: pointer; }
+.onboard-variant button[aria-pressed="true"] { background: #25295f; border-color: #25295f; color: white; }
+.onboard-variant button:active { transform: scale(.97); }
 @media(max-width:800px) {
   .onboarding { grid-template-columns: 1fr; grid-template-rows: auto minmax(0,1fr); }
   .onboard-story { min-height: 165px; padding: 20px; }
