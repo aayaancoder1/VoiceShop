@@ -8,20 +8,20 @@ The signature move is the **voice ribbon**: an indigo listening surface whose wa
 
 ## Information architecture
 
-First launch is a short conversation: welcome, language, shop, voice setup, interactive example, first bill, completion. An always-visible demo path uses the same shared demo shop and labels sample content. Onboarding is resumable and skippable.
+First launch is a short conversation: welcome, language, shop, owner preferences, voice setup, interactive example, interpreted bill preview, completion. The demo path uses the same shared local shop and labels sample orders. Onboarding is resumable and skippable.
 
 The application shell has Home, New bill, Orders, Prices, Credit, and Shop. Home leads with the next useful action and a compact view of current work. The new bill flow contains capture, clarification, correction, confirmation, and reply. Orders remain the fulfilment record. Prices are editable sample catalogue rates. Credit is a small, explicit Udhaar ledger. Shop contains preferences and help. No decorative metrics or unrelated business categories.
 
 ## Primary journeys
 
 1. Enter the shared demo or set a shop name and preferred language. Complete a guided first order or skip to Home.
-2. Dictate through Wispr Flow into the transcript, use browser recognition where supported, type, or use a labeled sample. See listening and interpreting states. Confirm the editable order before acting.
+2. Dictate through Wispr Flow into the transcript, use browser recognition where supported, type, or use a labeled sample. See listening and interpreting states. Review the editable transcript and priced receipt. Resolve ambiguous variants before saving.
 3. Resolve variants, correct items, send a reply, and advance packing, delivery, and payment.
 4. Edit a catalogue price before future bills. Record and settle customer credit with an explicit confirmation.
 
 ## Layout and components
 
-Desktop first viewport: compact branded navigation at left; generous voice workspace in the center; current work and help on the right. Tablet shifts to a top rail and two work columns. Mobile stacks the voice workspace first, then current work, with a bottom navigation bar. Preserve 44 px touch targets, visible focus, a 4/8 px spacing rhythm, and clear section headings. Work surfaces are flat with precise borders and occasional soft depth. Avoid repeated floating cards.
+Desktop first viewport: compact branded navigation at left; generous voice workspace in the center; current work on the right. Tablet stacks the work columns and keeps navigation at the bottom. Mobile stacks the voice workspace first, then current work, with a bottom navigation bar. The welcome's spoken-order-to-receipt scene remains visible on mobile. Preserve 44 px touch targets, visible focus, a 4/8 px spacing rhythm, and clear section headings. Work surfaces are flat with precise borders and occasional soft depth.
 
 Reusable pieces: app shell, navigation item, voice ribbon, status indicator, order row, empty state, primary action, field, confirmation panel, and toast. Iconography uses a consistent 2 px SVG stroke; no emoji controls.
 
@@ -35,6 +35,6 @@ An occasional welcome-to-work transition may take 350–450 ms. Button press fee
 
 ## Engineering and provenance
 
-Keep the dependency-free Node server, parser, catalogue, arithmetic, and order API. Persist shop preferences and the Udhaar ledger locally alongside orders and prices. No API key is needed to start or complete the core order journey. Wispr Flow is system-wide dictation into the editable field; the app does not claim a Wispr API integration.
+Keep the dependency-free Node server, parser, catalogue, arithmetic, and order API. The preview route interprets without saving; the confirm route reinterprets and validates selected variant IDs before creating an order. Persist shop preferences and the Udhaar ledger locally alongside orders and prices. No API key is needed to start or complete the core order journey. Wispr Flow is system-wide dictation into the editable field; the app does not claim a Wispr API integration.
 
 The original prototype was imported in commit `ac2d333`. New work remains distinguishable in later commits.
