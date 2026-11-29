@@ -152,6 +152,7 @@ async function makeBill(source) {
 // ---------- order view ----------
 function showOrder(order) {
   state.order = order;
+  $('#inputCard').classList.add('hidden');
   $('#orderCard').classList.remove('hidden');
   $('#orderTitle').textContent = `${order.id}${order.customer ? ` · ${order.customer}` : ''}`;
   $('#orderMeta').textContent = `${new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${STATUS_LABEL[order.status]}`;
@@ -280,6 +281,7 @@ $('#packedBtn').addEventListener('click', async () => {
 $('#newOrderBtn').addEventListener('click', () => {
   state.order = null;
   $('#orderCard').classList.add('hidden');
+  $('#inputCard').classList.remove('hidden');
   ['#transcript', '#customer', '#phone'].forEach((s) => { $(s).value = ''; });
   $('#transcript').focus();
 });
