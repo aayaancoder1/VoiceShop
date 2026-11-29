@@ -437,6 +437,7 @@ function switchView(id) {
   });
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== id));
   if (id === 'viewPrices') renderPrices();
+  if (id === 'viewCredit') document.dispatchEvent(new Event('voiceshop:credit-open'));
 }
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
 $('.tabs').addEventListener('keydown', (event) => {
