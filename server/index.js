@@ -146,7 +146,6 @@ const routes = [
     return stt.transcribe(audio, req.headers['content-type'], name);
   }],
 
-  ['POST', /^\/api\/reset$/, async () => { store.clear(); return { ok: true }; }],
 ];
 
 const server = http.createServer(async (req, res) => {

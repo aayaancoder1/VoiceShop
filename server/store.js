@@ -41,11 +41,6 @@ function insert(order) {
   return order;
 }
 
-function clear() {
-  state = { nextId: 101, orders: [] };
-  save();
-}
-
 load();
 
-module.exports = { all, find, insert, save, nextOrderId, clear };
+module.exports = { all, find, insert, save, nextOrderId };
