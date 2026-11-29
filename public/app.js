@@ -258,9 +258,16 @@ $('#fixForm').addEventListener('submit', (e) => {
 });
 
 document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', async () => {
-  document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
+  const previous = state.replyLang;
   state.replyLang = b.dataset.lang;
-  if (state.order) showOrder(await api(`/api/orders/${state.order.id}?lang=${state.replyLang}`));
+  document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
+  try {
+    if (state.order) showOrder(await api(`/api/orders/${state.order.id}?lang=${state.replyLang}`));
+  } catch (error) {
+    state.replyLang = previous;
+    document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x.dataset.lang === previous));
+    toast(`Could not change reply language: ${error.message}`);
+  }
 }));
 
 $('#copyBtn').addEventListener('click', async () => {
