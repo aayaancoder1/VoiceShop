@@ -78,8 +78,8 @@ test('keyboard arrows move between tab panels', async ({ page }) => {
   await expect(page.locator('#tabNew')).toBeFocused();
   await expect(page.locator('#viewNew')).toBeVisible();
   await page.keyboard.press('End');
-  await expect(page.locator('#tabPrices')).toBeFocused();
-  await expect(page.locator('#viewPrices')).toBeVisible();
+  await expect(page.locator('#tabShop')).toBeFocused();
+  await expect(page.locator('#viewShop')).toBeVisible();
   await page.keyboard.press('Home');
   await expect(page.locator('#tabHome')).toBeFocused();
 });

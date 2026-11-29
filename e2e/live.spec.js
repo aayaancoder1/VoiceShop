@@ -72,3 +72,27 @@ test('upload without a transcription key gives a usable fallback', async ({ page
   await expect(page.locator('#transcript')).toBeEmpty();
   await expect(page.locator('#makeBill')).toBeEnabled();
 });
+
+test('shop preferences save and reload', async ({ page }) => {
+  await page.goto(baseUrl);
+  await page.getByRole('tab', { name: 'Shop' }).click();
+  const owner = page.locator('#settingsOwner');
+  const feedback = page.locator('#settingsVoice');
+  const oldOwner = await owner.inputValue();
+  const oldFeedback = await feedback.isChecked();
+  try {
+    await owner.fill('Test Owner');
+    await feedback.uncheck();
+    await page.locator('#saveSettings').click();
+    await expect(page.locator('#settingsStatus')).toHaveText('Shop settings saved.');
+    await page.reload();
+    await page.getByRole('tab', { name: 'Shop' }).click();
+    await expect(owner).toHaveValue('Test Owner');
+    await expect(feedback).not.toBeChecked();
+  } finally {
+    await owner.fill(oldOwner);
+    if (oldFeedback) await feedback.check();
+    else await feedback.uncheck();
+    await page.locator('#saveSettings').click();
+  }
+});
