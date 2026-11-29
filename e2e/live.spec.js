@@ -16,6 +16,8 @@ test('no-key Docker app completes a kirana order', async ({ page }) => {
   await page.locator('#transcript').fill('do kilo aata aur doodh');
   await page.locator('#customer').fill('Kiran');
   await page.locator('#makeBill').click();
+  await expect(page.locator('#draftPreview')).toBeVisible();
+  await page.locator('#confirmBill').click();
   await expect(page.locator('#orderTitle')).toContainText('Kiran');
   await expect(page.locator('#questions')).toContainText('Which Milk?');
   await page.locator('#questions [data-product="taaza-500"]').click();
@@ -50,11 +52,26 @@ test('desktop catalogue price can be saved', async ({ page }) => {
   }
 });
 
+test('ambiguous milk is chosen in preview and saved at the quoted total', async ({ page }) => {
+  await page.goto(baseUrl);
+  await page.getByRole('tab', { name: 'New bill' }).click();
+  await page.locator('#transcript').fill('ek doodh');
+  await page.locator('#makeBill').click();
+  await expect(page.locator('#draftQuestions')).toContainText('Which Milk?');
+  await page.locator('[data-choice-product="taaza-500"]').click();
+  const quoted = await page.locator('#draftTotal').textContent();
+  await page.locator('#confirmBill').click();
+  await expect(page.locator('#questions')).toBeEmpty();
+  await expect(page.locator('#items')).toContainText('Amul Taaza');
+  await expect(page.locator('#total')).toHaveText(quoted);
+});
+
 test('spoken-style correction updates a live bill', async ({ page }) => {
   await page.goto(baseUrl);
   await page.getByRole('tab', { name: 'New bill' }).click();
   await page.locator('#transcript').fill('ek maggi');
   await page.locator('#makeBill').click();
+  await page.locator('#confirmBill').click();
   await expect(page.locator('#total')).toHaveText('₹14');
   await page.locator('#fixText').fill('ek maggi aur');
   await page.locator('#fixForm button').click();

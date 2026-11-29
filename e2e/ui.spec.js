@@ -17,6 +17,10 @@ test.beforeEach(async ({ page }) => {
       else if (path === '/api/samples') body = [{ id: 'sample', label: 'Atta order', transcript: 'do kilo aata', customer: 'Rani' }];
       else if (path === '/api/catalogue') body = { products, groups: {} };
       else if (path === '/api/credit') body = { entries: [] };
+      else if (path === '/api/preview') {
+        const transcript = JSON.parse(options.body).transcript;
+        body = { transcript, items: [{ productId: 'atta', name: 'Atta (loose)', sellBy: 'kg', qty: 2, unitPrice: products[0].price, lineTotal: products[0].price * 2 }], clarifications: [], unmatched: [], deliveryNote: '', total: products[0].price * 2 };
+      }
       else if (path === '/api/orders' && options.method === 'POST') {
         const input = JSON.parse(options.body);
         const product = products[0];
@@ -56,6 +60,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await page.locator('#transcript').fill('do kilo aata');
     await page.locator('#customer').fill('Rani');
     await page.locator('#makeBill').click();
+    await expect(page.locator('#draftPreview')).toBeVisible();
+    await page.locator('#confirmBill').click();
     await expect(page.locator('#orderTitle')).toContainText('Rani');
     await expect(page.locator('#total')).toHaveText('₹104');
     await expect(page.locator('#inputCard')).toBeHidden();
