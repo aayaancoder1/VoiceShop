@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="identity.css">
   <link rel="stylesheet" href="onboarding.css">
   <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="settings.css">
 </head>
 <body>
   <section id="onboarding" class="onboarding" aria-label="Set up VoiceShop" hidden>
@@ -47,6 +48,7 @@
       <button role="tab" id="tabNew" aria-controls="viewNew" aria-selected="false" tabindex="-1" data-view="viewNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>New bill</button>
       <button role="tab" id="tabBoard" aria-controls="viewBoard" aria-selected="false" tabindex="-1" data-view="viewBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M8 15h8"/></svg>Orders <span id="orderCount" class="count">0</span></button>
       <button role="tab" id="tabPrices" aria-controls="viewPrices" aria-selected="false" tabindex="-1" data-view="viewPrices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M8 4v16"/></svg>Prices</button>
+      <button role="tab" id="tabShop" aria-controls="viewShop" aria-selected="false" tabindex="-1" data-view="viewShop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1-5H5L4 9ZM5 9v11h14V9M9 20v-7h6v7"/></svg>Shop</button>
     </nav>
 
     <main>
@@ -174,6 +176,24 @@
         <p class="muted">Set the rates used for new bills. These sample products can be priced for your shop.</p>
       </div>
       <div class="price-list" id="priceList" aria-live="polite"></div>
+    </section>
+    <section id="viewShop" class="view hidden" role="tabpanel" aria-labelledby="tabShop">
+      <div class="settings-heading"><h2>Your shop</h2><p>Keep the replies, prices, and voice experience yours.</p></div>
+      <div class="settings-grid">
+        <form id="shopSettingsForm" class="settings-form">
+          <h3>Shop details</h3>
+          <label for="settingsName">Shop name</label><input id="settingsName" name="name" required maxlength="80" autocomplete="organization">
+          <label for="settingsOwner">Owner name</label><input id="settingsOwner" name="owner" maxlength="80" autocomplete="name">
+          <label for="settingsUpi">UPI ID <span class="muted">(optional)</span></label><input id="settingsUpi" name="upiId" maxlength="100" autocomplete="off" placeholder="yourshop@bank">
+          <p class="settings-note">UPI details appear on customer replies only when you add them.</p>
+          <h3>Language & voice</h3>
+          <label for="settingsLanguage">Browser mic language</label><select id="settingsLanguage" name="language"><option value="hi-IN">Hindi / Hinglish</option><option value="en-IN">English (India)</option></select>
+          <label for="settingsReply">Default reply language</label><select id="settingsReply" name="replyLanguage"><option value="hinglish">Hinglish</option><option value="hi">हिंदी</option><option value="en">English</option></select>
+          <label class="settings-check"><input id="settingsVoice" name="voiceFeedback" type="checkbox"> Read totals aloud when supported</label>
+          <button type="submit" id="saveSettings" class="btn primary">Save shop settings</button><p id="settingsStatus" role="status"></p>
+        </form>
+        <aside class="settings-help"><h3>Voice at the counter</h3><p>Wispr Flow can type into any order field. You can always edit the transcript before making a bill.</p><details><summary>Browser mic not working?</summary><p>Use Chrome or Edge, allow microphone access, then tap the mic again. You can still type or use Wispr Flow without browser microphone access.</p></details><details><summary>Uploaded voice note needs a key?</summary><p>File transcription is optional. Play the note aloud near the mic, or dictate its contents with Wispr Flow.</p></details><button id="restartTour" type="button" class="btn">Replay first-order guide</button></aside>
+      </div>
     </section>
     </main>
   </div>

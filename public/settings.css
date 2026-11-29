@@ -1,0 +1,23 @@
+.settings-heading { margin-bottom: 22px; }
+.settings-heading h2 { margin-bottom: 6px; font-size: 2.2rem; }
+.settings-heading p { margin: 0; color: #60647b; }
+.settings-grid { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(260px,.75fr); gap: 24px; align-items: start; max-width: 1040px; }
+.settings-form, .settings-help { background: #fff; border: 1px solid #dadbe4; border-radius: 12px; padding: 26px; }
+.settings-form { display: grid; gap: 7px; }
+.settings-form h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.settings-form h3:not(:first-child) { margin-top: 22px; padding-top: 20px; border-top: 1px solid #e2e2eb; }
+.settings-form label { margin-top: 9px; font-weight: 650; }
+.settings-form input, .settings-form select { border-radius: 7px; }
+.settings-note { color: #60647b; font-size: .84rem; margin: 3px 0 0; }
+.settings-check { display: flex; gap: 9px; align-items: center; padding: 14px 0; }
+.settings-check input { width: 20px; height: 20px; flex: none; }
+.settings-form .btn { margin-top: 12px; justify-self: start; }
+#settingsStatus { min-height: 1.5em; margin: 0; color: #13755b; font-weight: 650; }
+.settings-help h3 { margin: 0 0 10px; font-size: 1.35rem; }
+.settings-help p { color: #575b71; }
+.settings-help details { padding: 13px 0; border-top: 1px solid #e2e2eb; }
+.settings-help summary { cursor: pointer; font-weight: 700; color: #25295f; }
+.settings-help details p { margin: 10px 0 0; }
+.settings-help .btn { margin-top: 16px; }
+@media(max-width:1000px) { .settings-grid { grid-template-columns: 1fr; } }
+@media(max-width:620px) { .settings-form, .settings-help { padding: 18px; } .settings-heading h2 { font-size: 1.8rem; } }
