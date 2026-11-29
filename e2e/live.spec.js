@@ -12,6 +12,7 @@ test('no-key Docker app completes a kirana order', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(baseUrl);
   await expect(page.locator('#shopName')).not.toHaveText('Loading…');
+  await page.getByRole('tab', { name: 'New bill' }).click();
   await page.locator('#transcript').fill('do kilo aata aur doodh');
   await page.locator('#customer').fill('Kiran');
   await page.locator('#makeBill').click();
@@ -51,6 +52,7 @@ test('desktop catalogue price can be saved', async ({ page }) => {
 
 test('spoken-style correction updates a live bill', async ({ page }) => {
   await page.goto(baseUrl);
+  await page.getByRole('tab', { name: 'New bill' }).click();
   await page.locator('#transcript').fill('ek maggi');
   await page.locator('#makeBill').click();
   await expect(page.locator('#total')).toHaveText('₹14');
@@ -62,6 +64,7 @@ test('spoken-style correction updates a live bill', async ({ page }) => {
 
 test('upload without a transcription key gives a usable fallback', async ({ page }) => {
   await page.goto(baseUrl);
+  await page.getByRole('tab', { name: 'New bill' }).click();
   await page.locator('#audioFile').setInputFiles({
     name: 'note.ogg', mimeType: 'audio/ogg', buffer: Buffer.from('test-audio'),
   });
