@@ -56,3 +56,13 @@ test('spoken-style correction updates a live bill', async ({ page }) => {
   await expect(page.locator('#total')).toHaveText('₹28');
   await expect(page.locator('#replyText')).toContainText('₹28');
 });
+
+test('upload without a transcription key gives a usable fallback', async ({ page }) => {
+  await page.goto(baseUrl);
+  await page.locator('#audioFile').setInputFiles({
+    name: 'note.ogg', mimeType: 'audio/ogg', buffer: Buffer.from('test-audio'),
+  });
+  await expect(page.locator('#toast')).toContainText('Play the note aloud and use the mic');
+  await expect(page.locator('#transcript')).toBeEmpty();
+  await expect(page.locator('#makeBill')).toBeEnabled();
+});
