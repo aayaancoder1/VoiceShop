@@ -69,3 +69,16 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+
+test('keyboard arrows move between tab panels', async ({ page }) => {
+  await page.goto(pageUrl);
+  await page.locator('#tabNew').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#tabBoard')).toBeFocused();
+  await expect(page.locator('#viewBoard')).toBeVisible();
+  await page.keyboard.press('End');
+  await expect(page.locator('#tabPrices')).toBeFocused();
+  await expect(page.locator('#viewPrices')).toBeVisible();
+  await page.keyboard.press('Home');
+  await expect(page.locator('#tabNew')).toBeFocused();
+});
