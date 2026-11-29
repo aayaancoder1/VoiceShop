@@ -35,6 +35,7 @@ test('first launch guides a judge to a real bill and survives refresh', async ({
   await expect(page.locator('#onboarding')).toBeHidden();
   await expect(page.locator('#orderCard')).toBeVisible();
   await expect(page.locator('#total')).not.toHaveText('₹0');
+  await expect(page.locator('#orderMeta')).toContainText('Demo sample');
   expect(errors).toEqual([]);
 });
 
