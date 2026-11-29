@@ -11,6 +11,7 @@ const store = require('./store');
 const llm = require('./llm');
 const stt = require('./stt');
 const samples = require('./samples');
+const prices = require('./prices');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -85,6 +86,11 @@ const routes = [
     speechToText: stt.enabled() ? `sarvam (${stt.MODEL})` : 'key not set',
   })],
   ['GET', /^\/api\/catalogue$/, async () => ({ products: PRODUCTS, groups: GROUPS })],
+  ['PATCH', /^\/api\/catalogue\/([\w-]+)\/price$/, async (req, [id]) => {
+    const body = await readJson(req);
+    const result = prices.update(id, body.price);
+    return result.error ? [result.status, { error: result.error }] : result;
+  }],
   ['GET', /^\/api\/samples$/, async () => samples],
   ['GET', /^\/api\/orders$/, async () => store.all()],
 
