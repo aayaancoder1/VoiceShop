@@ -45,7 +45,9 @@ Copy `.env.example` to `.env` and fill in what you have. Each key is optional.
 |---|---|---|
 | `GEMINI_API_KEY` | Gemini maps the transcript to catalogue items. It helps with more languages and unusual phrasing. Output is validated against the catalogue and any invalid result falls back to the built-in parser. | Built-in Hindi/Hinglish parser |
 | `SARVAM_API_KEY` | Sarvam AI transcribes uploaded voice-note files in Indian languages | Upload shows "key not set"; use the live mic or samples |
-| `SHOP_NAME`, `SHOP_UPI_ID` | Shown on the reply and used in the UPI link | Demo shop values |
+| `SHOP_NAME`, `SHOP_UPI_ID` | Shop name on replies; optional UPI payment line | Demo shop name; no payment link |
+
+The **Prices** screen lets the owner replace sample rates. Changes are saved in the Docker data volume and used for new bills. Existing bills keep their displayed totals until an item is edited.
 
 ## How it works
 
