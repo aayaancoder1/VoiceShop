@@ -193,6 +193,7 @@ input, select, textarea { border-color: #aeb9ae; background: #fff; border-radius
 .col, .ocard { border-radius: 0; box-shadow: none; }
 .col h3 { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .toast { border-radius: 0; }
+.toast:not(.show) { visibility: hidden; }
 @media (max-width: 620px) {
   .top { padding: 14px 16px; min-height: 68px; }
   .engines { display: none; }
