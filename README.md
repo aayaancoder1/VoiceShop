@@ -1,5 +1,7 @@
 # VoiceShop
 
+This repository began with an imported prototype. The initial import is commit `ac2d333`; later commits contain the Kirana-focused redesign and subsequent work. See [DESIGN.md](DESIGN.md) for the counter workflow and visual decisions.
+
 **Your customers already order by voice. VoiceShop turns their voice notes into the bill.**
 
 Customers of Indian kirana stores send messy WhatsApp voice notes like:
@@ -17,7 +19,7 @@ VoiceShop does it in one step:
 6. **Reply.** A WhatsApp message in Hinglish, Hindi or English, with the items, total, delivery note and a UPI payment link, ready to send.
 7. **Track.** Orders move across an orders board: New → Packed → Delivered → Paid.
 
-Theme: **Livelihoods and small business** (Scaler × Wispr Flow "India Runs on Voice").
+VoiceShop is focused on **Indian kirana shops** and the Wispr Flow hackathon.
 
 ## Run it
 

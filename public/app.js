@@ -1,7 +1,7 @@
 // VoiceShop front end. Plain JavaScript, no build step.
 const $ = (sel) => document.querySelector(sel);
 const state = { order: null, replyLang: 'hinglish', orders: [], samples: [] };
-const STATUS_LABEL = { new: '🆕 New', packed: '📦 Packed', delivered: '🛵 Delivered', paid: '✅ Paid' };
+const STATUS_LABEL = { new: 'New', packed: 'Packed', delivered: 'Delivered', paid: 'Paid' };
 const NEXT_STATUS = { new: 'packed', packed: 'delivered', delivered: 'paid' };
 const NEXT_LABEL = { new: 'Mark packed', packed: 'Mark delivered', delivered: 'Mark paid' };
 
@@ -145,7 +145,7 @@ async function makeBill(source) {
     toast(err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = '🧾 Make the bill';
+    btn.textContent = 'Make bill';
   }
 }
 
@@ -158,13 +158,12 @@ function showOrder(order) {
   $('#orderTranscript').textContent = order.transcript;
 
   const chips = [];
-  if (order.deliveryNote) chips.push(`🕒 ${order.deliveryNote}`);
-  chips.push(`🧠 ${order.engine}`);
+  if (order.deliveryNote) chips.push(`Delivery: ${order.deliveryNote}`);
   $('#orderChips').innerHTML = chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('');
 
   $('#questions').innerHTML = order.clarifications.map((c) => `
     <div class="question">
-      <p>❓ Which ${esc(c.groupName)}? <span class="small">(heard “${esc(c.heard)}”${c.qty !== 1 ? `, ${c.qty}` : ''})</span></p>
+      <p>Which ${esc(c.groupName)}? <span class="small">(heard “${esc(c.heard)}”${c.qty !== 1 ? `, ${c.qty}` : ''})</span></p>
       <div class="row">
         ${c.options.map((id) => `<button class="btn" data-resolve="${esc(c.id)}" data-product="${esc(id)}">${esc(productName(id))}</button>`).join('')}
       </div>
@@ -184,13 +183,13 @@ function showOrder(order) {
 
   const um = $('#unmatched');
   um.classList.toggle('hidden', !order.unmatched.length);
-  um.textContent = order.unmatched.length ? `⚠️ Not in your catalogue: ${order.unmatched.join(' · ')}` : '';
+  um.textContent = order.unmatched.length ? `Not in your catalogue: ${order.unmatched.join(' · ')}` : '';
 
   $('#total').textContent = rupees(order.total);
   $('#replyText').textContent = order.reply;
   const phone = order.phone ? (order.phone.length === 10 ? `91${order.phone}` : order.phone) : '';
   $('#waBtn').href = `https://wa.me/${phone}?text=${encodeURIComponent(order.reply)}`;
-  $('#packedBtn').textContent = NEXT_STATUS[order.status] ? `📦 ${NEXT_LABEL[order.status]}` : '✅ Paid';
+  $('#packedBtn').textContent = NEXT_STATUS[order.status] ? NEXT_LABEL[order.status] : 'Paid';
   $('#packedBtn').disabled = !NEXT_STATUS[order.status];
 }
 
@@ -294,7 +293,7 @@ async function refreshBoard() {
     return `<div class="col"><h3>${STATUS_LABEL[status]} <span class="count">${list.length}</span></h3>
       ${list.map((o) => `<div class="ocard">
         <div class="top-line"><span>${esc(o.customer || o.id)}</span><span>${rupees(o.total)}</span></div>
-        <p>${esc(o.id)} · ${o.items.length} items${o.clarifications.length ? ' · ❓ question open' : ''}${o.deliveryNote ? ` · ${esc(o.deliveryNote)}` : ''}</p>
+        <p>${esc(o.id)} · ${o.items.length} items${o.clarifications.length ? ' · question open' : ''}${o.deliveryNote ? ` · ${esc(o.deliveryNote)}` : ''}</p>
         <div class="row"><button class="btn ghost" data-open="${esc(o.id)}">Open</button>
         ${NEXT_STATUS[status] ? `<button class="btn primary" data-advance="${esc(o.id)}" data-next="${NEXT_STATUS[status]}">${NEXT_LABEL[status]}</button>` : ''}</div>
       </div>`).join('') || '<p class="muted small">Nothing here</p>'}</div>`;
@@ -323,9 +322,9 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
     const [health, samples, cat] = await Promise.all([api('/api/health'), api('/api/samples'), api('/api/catalogue')]);
     $('#shopName').textContent = health.shop.name;
     $('#engines').innerHTML = [
-      `<span class="pill ${health.understanding.startsWith('gemini') ? 'on' : ''}">🧠 Understanding: ${esc(health.understanding)}</span>`,
+      `<span class="pill ${health.understanding.startsWith('gemini') ? 'on' : ''}">Understanding: ${esc(health.understanding)}</span>`,
       `<span class="pill ${health.speechToText.startsWith('sarvam') ? 'on' : ''}">🎧 Voice-note upload: ${esc(health.speechToText)}</span>`,
-      `<span class="pill ${Recognition ? 'on' : ''}">🎙️ Live mic: ${Recognition ? 'browser' : 'not supported here'}</span>`,
+      `<span class="pill ${Recognition ? 'on' : ''}">Live mic: ${Recognition ? 'browser' : 'not supported here'}</span>`,
     ].join('');
     state.samples = samples;
     $('#sampleSelect').insertAdjacentHTML('beforeend', samples.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join(''));
