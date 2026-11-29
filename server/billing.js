@@ -24,6 +24,7 @@ function formatQty(item) {
 const rupees = (x) => `₹${Number.isInteger(x) ? x : x.toFixed(2)}`;
 
 function upiLink(order, shop) {
+  if (!shop.upiId) return null;
   const params = new URLSearchParams({
     pa: shop.upiId, pn: shop.name, am: order.total.toFixed(2), cu: 'INR', tn: `Order ${order.id}`,
   });
@@ -73,8 +74,10 @@ function replyText(order, shop, lang = 'hinglish') {
   if (order.unmatched.length) lines.push(t.missing(order.unmatched.join(', ')));
   if (order.deliveryNote && t.delivery[order.deliveryNote]) lines.push(t.delivery[order.deliveryNote]);
   lines.push('');
-  lines.push(`${t.pay}: ${shop.upiId}`);
-  lines.push(upiLink(order, shop));
+  if (shop.upiId) {
+    lines.push(`${t.pay}: ${shop.upiId}`);
+    lines.push(upiLink(order, shop));
+  }
   lines.push(`${t.thanks}, ${shop.name}`);
   return lines.join('\n');
 }

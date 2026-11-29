@@ -17,7 +17,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const SHOP = {
   name: process.env.SHOP_NAME || 'Sharma General Store',
-  upiId: process.env.SHOP_UPI_ID || 'sharmastore@upi',
+  upiId: process.env.SHOP_UPI_ID || '',
 };
 const MAX_BODY = 15 * 1024 * 1024;
 

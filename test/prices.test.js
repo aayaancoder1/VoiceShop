@@ -3,6 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { upiLink, replyText } = require('../server/billing');
+
+test('reply omits payment instructions when the shop has no UPI ID', () => {
+  const order = { id: 'VS-101', items: [], total: 0, clarifications: [], unmatched: [], deliveryNote: '' };
+  const shop = { name: 'Test Kirana', upiId: '' };
+  assert.equal(upiLink(order, shop), null);
+  assert.doesNotMatch(replyText(order, shop), /upi:\/\/pay|UPI se pay/);
+});
 
 test('shop price saves, validates, and changes the calculated line', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'voiceshop-prices-'));
