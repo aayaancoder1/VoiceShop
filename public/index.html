@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="shell.css">
   <link rel="stylesheet" href="settings.css">
   <link rel="stylesheet" href="credit.css">
+  <link rel="stylesheet" href="capture.css">
 </head>
 <body>
   <section id="onboarding" class="onboarding" aria-label="Set up VoiceShop" hidden>
@@ -75,9 +76,9 @@
     </section>
     <!-- NEW ORDER -->
     <section id="viewNew" class="view hidden" role="tabpanel" aria-labelledby="tabNew">
-      <div class="card" id="inputCard">
-        <h2>Make a bill from a voice order</h2>
-        <p class="muted">Dictate the customer's order with Wispr Flow into the box below. You can also use the mic or type it.</p>
+      <div class="card capture-panel" id="inputCard">
+        <div class="capture-heading"><div><h2>Hear the order.</h2><p>Speak, dictate with Wispr Flow, or type. Check the words before saving.</p></div><span id="captureStatus">Ready</span></div>
+        <div class="capture-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
 
         <div class="mic-row">
           <button id="micBtn" class="mic" aria-label="Start listening">
@@ -111,8 +112,19 @@
           <input id="phone" placeholder="WhatsApp number (optional)" inputmode="tel" autocomplete="off">
         </div>
 
-        <button id="makeBill" class="btn primary big">Make bill</button>
+        <button id="makeBill" class="btn primary big">Review interpretation</button>
       </div>
+
+      <section class="card draft-preview hidden" id="draftPreview" aria-labelledby="draftTitle">
+        <div class="draft-heading"><div><h2 id="draftTitle">What we understood</h2><p>Check the items before saving this bill.</p></div><span>PREVIEW</span></div>
+        <p id="draftDelivery" class="draft-delivery hidden"></p>
+        <ul id="draftItems" class="draft-items"></ul>
+        <div id="draftQuestions" class="draft-choices hidden"></div>
+        <p id="draftUnmatched" class="draft-notice hidden"></p>
+        <div class="draft-total"><span>Estimated total</span><strong id="draftTotal">₹0</strong></div>
+        <button type="button" id="confirmBill" class="btn primary big">Confirm and save bill</button>
+        <p class="draft-foot">You can still correct quantities and resolve unclear products after saving.</p>
+      </section>
 
       <div class="card hidden" id="orderCard" aria-live="polite">
         <div class="order-head">
