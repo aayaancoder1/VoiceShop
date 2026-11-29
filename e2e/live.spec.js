@@ -2,6 +2,9 @@ const { test, expect } = require('@playwright/test');
 
 const baseUrl = process.env.LIVE_BASE_URL;
 test.skip(!baseUrl, 'Set LIVE_BASE_URL to test a running application');
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('voiceshop:onboarding:v1', JSON.stringify({ completed: true })));
+});
 
 test('no-key Docker app completes a kirana order', async ({ page }) => {
   const errors = [];

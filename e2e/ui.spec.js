@@ -7,6 +7,7 @@ const pageUrl = pathToFileURL(path.join(__dirname, '..', 'public', 'index.html')
 test.beforeEach(async ({ page }) => {
   // Keep UI checks usable where localhost traffic is restricted.
   await page.addInitScript(() => {
+    try { localStorage.setItem('voiceshop:onboarding:v1', JSON.stringify({ completed: true })); } catch {}
     const products = [{ id: 'atta', name: 'Atta (loose)', price: 45, sellBy: 'kg', aliases: [] }];
     const orders = [];
     window.fetch = async (url, options = {}) => {
