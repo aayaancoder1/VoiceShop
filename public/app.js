@@ -1,6 +1,6 @@
 // VoiceShop front end. Plain JavaScript, no build step.
 const $ = (sel) => document.querySelector(sel);
-const state = { order: null, replyLang: 'hinglish', orders: [], samples: [] };
+const state = { order: null, replyLang: 'hinglish', orders: [], samples: [], shop: null };
 const STATUS_LABEL = { new: 'New', packed: 'Packed', delivered: 'Delivered', paid: 'Paid' };
 const NEXT_STATUS = { new: 'packed', packed: 'delivered', delivered: 'paid' };
 const NEXT_LABEL = { new: 'Mark packed', packed: 'Mark delivered', delivered: 'Mark paid' };
@@ -303,6 +303,7 @@ $('#newOrderBtn').addEventListener('click', () => {
 // ---------- board ----------
 async function refreshBoard() {
   state.orders = await api('/api/orders').catch(() => state.orders);
+  renderHome();
   $('#orderCount').textContent = state.orders.filter((o) => o.status !== 'paid').length;
   $('#board').innerHTML = Object.keys(STATUS_LABEL).map((status) => {
     const list = state.orders.filter((o) => o.status === status);
@@ -315,6 +316,62 @@ async function refreshBoard() {
       </div>`).join('') || '<p class="muted small">Nothing here</p>'}</div>`;
   }).join('');
 }
+
+function renderHome() {
+  const now = new Date();
+  const today = state.orders.filter((order) => new Date(order.createdAt).toDateString() === now.toDateString());
+  $('#todayDate').textContent = now.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  $('#homeGreeting').textContent = state.shop?.owner ? `${state.shop.owner}'s counter` : 'Your counter';
+  $('#homeShopName').textContent = state.shop?.name ? `Ready at ${state.shop.name}.` : 'Ready for the next order.';
+  $('#homeTodayCount').textContent = today.length;
+  $('#homeTodayTotal').textContent = rupees(today.reduce((sum, order) => sum + order.total, 0));
+  const current = state.orders.filter((order) => order.status !== 'paid').slice(0, 3);
+  $('#homeRecent').innerHTML = current.length ? current.map((order) => `<button type="button" class="home-order" data-home-order="${esc(order.id)}"><span><strong>${esc(order.customer || order.id)}</strong><small>${STATUS_LABEL[order.status]} · ${order.items.length} items</small></span><b>${rupees(order.total)}</b></button>`).join('')
+    : '<div class="home-empty"><p>No open orders. Your next voice order starts here.</p><button type="button" data-start-order>Start an order</button></div>';
+}
+
+$('#homeReview').addEventListener('click', () => {
+  const transcript = $('#homeQuickInput').value.trim();
+  if (!transcript) { toast('Speak or type an order to review.'); $('#homeQuickInput').focus(); return; }
+  $('#transcript').value = transcript;
+  $('#inputCard').classList.remove('hidden');
+  $('#orderCard').classList.add('hidden');
+  state.order = null;
+  switchView('viewNew');
+  $('#transcript').focus();
+  $('#voiceStateLabel').textContent = 'READY TO LISTEN';
+});
+
+$('#homeMic').addEventListener('click', () => {
+  const surface = $('.voice-center');
+  if (activeRec) { activeRec.stop(); activeRec = null; return; }
+  toggleListen({
+    button: $('#homeMic'), lang: $('#lang').value,
+    onText: (text) => { $('#homeQuickInput').value = text; },
+    onDone: () => {
+      surface.classList.remove('is-listening');
+      $('#homeMic').setAttribute('aria-label', 'Start listening');
+      $('#voiceStateLabel').textContent = $('#homeQuickInput').value.trim() ? 'READY TO REVIEW' : 'READY TO LISTEN';
+      $('#homeVoiceHint').textContent = $('#homeQuickInput').value.trim() ? 'Check the words, then review the order.' : 'Tap the mic to speak, or type with Wispr Flow.';
+    },
+  });
+  if (activeRec) {
+    surface.classList.add('is-listening');
+    $('#homeMic').setAttribute('aria-label', 'Stop listening');
+    $('#voiceStateLabel').textContent = 'LISTENING';
+    $('#homeVoiceHint').textContent = 'Listening now. Tap again to stop.';
+  }
+});
+
+$('#homeRecent').addEventListener('click', async (event) => {
+  if (event.target.closest('[data-start-order]')) { switchView('viewNew'); return; }
+  const button = event.target.closest('[data-home-order]');
+  if (!button) return;
+  try { showOrder(await api(`/api/orders/${button.dataset.homeOrder}?lang=${state.replyLang}`)); switchView('viewNew'); }
+  catch (error) { toast(`Could not open order: ${error.message}`); }
+});
+$('#homeAllOrders').addEventListener('click', () => switchView('viewBoard'));
+document.addEventListener('voiceshop:order-created', refreshBoard);
 
 $('#board').addEventListener('click', async (e) => {
   const open = e.target.closest('[data-open]');
@@ -400,6 +457,9 @@ $('#priceList').addEventListener('submit', async (event) => {
   try {
     const [health, samples, cat] = await Promise.all([api('/api/health'), api('/api/samples'), api('/api/catalogue')]);
     $('#shopName').textContent = health.shop.name;
+    state.shop = health.shop;
+    $('#lang').value = health.shop.language || 'hi-IN';
+    state.replyLang = health.shop.replyLanguage || 'hinglish';
     $('#engines').innerHTML = [
       `<span class="pill ${health.understanding.startsWith('gemini') ? 'on' : ''}">Understanding: ${esc(health.understanding)}</span>`,
       `<span class="pill ${health.speechToText.startsWith('sarvam') ? 'on' : ''}">🎧 Voice-note upload: ${esc(health.speechToText)}</span>`,

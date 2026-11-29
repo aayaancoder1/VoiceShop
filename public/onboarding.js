@@ -37,7 +37,7 @@
     document.querySelector('#lang').value = data.language;
     state.replyLang = data.replyLanguage;
     if (createdOrder) { showOrder(createdOrder); switchView('viewNew'); }
-    else switchView('viewNew');
+    else switchView('viewHome');
   }
   function setStep(step) {
     data.step = Math.max(0, Math.min(steps.length - 1, step));
