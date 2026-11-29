@@ -4,6 +4,7 @@ const state = { order: null, replyLang: 'hinglish', orders: [], samples: [], sho
 const STATUS_LABEL = { new: 'New', packed: 'Packed', delivered: 'Delivered', paid: 'Paid' };
 const NEXT_STATUS = { new: 'packed', packed: 'delivered', delivered: 'paid' };
 const NEXT_LABEL = { new: 'Mark packed', packed: 'Mark delivered', delivered: 'Mark paid' };
+const orderKind = (order) => order.source === 'sample' ? ' · Demo sample' : '';
 
 // ---------- helpers ----------
 async function api(path, options = {}) {
@@ -226,7 +227,7 @@ function showOrder(order) {
   $('#viewNew').classList.add('has-order');
   $('#orderCard').classList.remove('hidden');
   $('#orderTitle').textContent = `${order.id}${order.customer ? ` · ${order.customer}` : ''}`;
-  $('#orderMeta').textContent = `${new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${STATUS_LABEL[order.status]}`;
+  $('#orderMeta').textContent = `${new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${STATUS_LABEL[order.status]}${orderKind(order)}`;
   $('#orderTranscript').textContent = order.transcript;
 
   const chips = [];
@@ -385,7 +386,7 @@ async function refreshBoard() {
     return `<div class="col"><h3>${STATUS_LABEL[status]} <span class="count">${list.length}</span></h3>
       ${list.map((o) => `<div class="ocard">
         <div class="top-line"><span>${esc(o.customer || o.id)}</span><span>${rupees(o.total)}</span></div>
-        <p>${esc(o.id)} · ${o.items.length} items${o.clarifications.length ? ' · question open' : ''}${o.deliveryNote ? ` · ${esc(o.deliveryNote)}` : ''}</p>
+        <p>${esc(o.id)} · ${o.items.length} items${orderKind(o)}${o.clarifications.length ? ' · question open' : ''}${o.deliveryNote ? ` · ${esc(o.deliveryNote)}` : ''}</p>
         <div class="row"><button class="btn ghost" data-open="${esc(o.id)}">Open</button>
         ${NEXT_STATUS[status] ? `<button class="btn primary" data-advance="${esc(o.id)}" data-next="${NEXT_STATUS[status]}">${NEXT_LABEL[status]}</button>` : ''}</div>
       </div>`).join('') || '<p class="muted small">Nothing here</p>'}</div>`;
@@ -401,7 +402,7 @@ function renderHome() {
   $('#homeTodayCount').textContent = today.length;
   $('#homeTodayTotal').textContent = rupees(today.reduce((sum, order) => sum + order.total, 0));
   const current = state.orders.filter((order) => order.status !== 'paid').slice(0, 3);
-  $('#homeRecent').innerHTML = current.length ? current.map((order) => `<button type="button" class="home-order" data-home-order="${esc(order.id)}"><span><strong>${esc(order.customer || order.id)}</strong><small>${STATUS_LABEL[order.status]} · ${order.items.length} items</small></span><b>${rupees(order.total)}</b></button>`).join('')
+  $('#homeRecent').innerHTML = current.length ? current.map((order) => `<button type="button" class="home-order" data-home-order="${esc(order.id)}"><span><strong>${esc(order.customer || order.id)}</strong><small>${STATUS_LABEL[order.status]} · ${order.items.length} items${orderKind(order)}</small></span><b>${rupees(order.total)}</b></button>`).join('')
     : '<div class="home-empty"><p>No open orders. Your next voice order starts here.</p><button type="button" data-start-order>Start an order</button></div>';
 }
 
