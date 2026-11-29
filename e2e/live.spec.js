@@ -1,0 +1,47 @@
+const { test, expect } = require('@playwright/test');
+
+const baseUrl = process.env.LIVE_BASE_URL;
+test.skip(!baseUrl, 'Set LIVE_BASE_URL to test a running application');
+
+test('no-key Docker app completes a kirana order', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(baseUrl);
+  await expect(page.locator('#shopName')).not.toHaveText('Loading…');
+  await page.locator('#transcript').fill('do kilo aata aur doodh');
+  await page.locator('#customer').fill('Kiran');
+  await page.locator('#makeBill').click();
+  await expect(page.locator('#orderTitle')).toContainText('Kiran');
+  await expect(page.locator('#questions')).toContainText('Which Milk?');
+  await page.locator('#questions [data-product="taaza-500"]').click();
+  await expect(page.locator('#questions')).toBeEmpty();
+  await expect(page.locator('#items')).toContainText('Amul Taaza');
+  await expect(page.locator('#total')).not.toHaveText('₹0');
+  await expect(page.locator('#replyText')).not.toContainText('upi://pay');
+  await page.locator('#packedBtn').click();
+  await expect(page.locator('#orderMeta')).toContainText('Packed');
+  await page.getByRole('tab', { name: /Orders/ }).click();
+  await expect(page.locator('#viewBoard')).toContainText('Kiran');
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('desktop catalogue price can be saved', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(baseUrl);
+  await page.getByRole('tab', { name: 'Prices' }).click();
+  const input = page.locator('#price-atta');
+  const original = await input.inputValue();
+  try {
+    await input.fill('53');
+    await page.locator('[data-price-id="atta"] button').click();
+    await expect(page.locator('[data-price-id="atta"] .price-feedback')).toContainText('Saved at ₹53');
+    await page.reload();
+    await page.getByRole('tab', { name: 'Prices' }).click();
+    await expect(page.locator('#price-atta')).toHaveValue('53');
+  } finally {
+    await page.locator('#price-atta').fill(original);
+    await page.locator('[data-price-id="atta"] button').click();
+  }
+});
