@@ -313,11 +313,27 @@ $('#board').addEventListener('click', async (e) => {
 });
 
 function switchView(id) {
-  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === id)));
+  document.querySelectorAll('.tabs button').forEach((b) => {
+    const selected = b.dataset.view === id;
+    b.setAttribute('aria-selected', String(selected));
+    b.tabIndex = selected ? 0 : -1;
+  });
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== id));
   if (id === 'viewPrices') renderPrices();
 }
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
+$('.tabs').addEventListener('keydown', (event) => {
+  const tabs = [...document.querySelectorAll('.tabs button')];
+  const current = tabs.indexOf(document.activeElement);
+  if (current < 0) return;
+  const next = event.key === 'ArrowRight' ? (current + 1) % tabs.length
+    : event.key === 'ArrowLeft' ? (current - 1 + tabs.length) % tabs.length
+      : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+  if (next < 0) return;
+  event.preventDefault();
+  tabs[next].focus();
+  switchView(tabs[next].dataset.view);
+});
 
 // Prices are edited one product at a time so an interrupted save never loses the whole list.
 function renderPrices() {

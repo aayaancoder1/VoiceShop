@@ -22,14 +22,14 @@
   </header>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" id="tabNew" aria-selected="true" data-view="viewNew">New bill</button>
-    <button role="tab" id="tabBoard" aria-selected="false" data-view="viewBoard">Orders <span id="orderCount" class="count">0</span></button>
-    <button role="tab" id="tabPrices" aria-selected="false" data-view="viewPrices">Prices</button>
+    <button role="tab" id="tabNew" aria-controls="viewNew" aria-selected="true" data-view="viewNew">New bill</button>
+    <button role="tab" id="tabBoard" aria-controls="viewBoard" aria-selected="false" tabindex="-1" data-view="viewBoard">Orders <span id="orderCount" class="count">0</span></button>
+    <button role="tab" id="tabPrices" aria-controls="viewPrices" aria-selected="false" tabindex="-1" data-view="viewPrices">Prices</button>
   </nav>
 
   <main>
     <!-- NEW ORDER -->
-    <section id="viewNew" class="view">
+    <section id="viewNew" class="view" role="tabpanel" aria-labelledby="tabNew">
       <div class="card" id="inputCard">
         <h2>Make a bill from a voice order</h2>
         <p class="muted">Dictate the customer's order with Wispr Flow into the box below. You can also use the mic or type it.</p>
@@ -124,10 +124,10 @@
     </section>
 
     <!-- BOARD -->
-    <section id="viewBoard" class="view hidden">
+    <section id="viewBoard" class="view hidden" role="tabpanel" aria-labelledby="tabBoard">
       <div class="board" id="board"></div>
     </section>
-    <section id="viewPrices" class="view hidden">
+    <section id="viewPrices" class="view hidden" role="tabpanel" aria-labelledby="tabPrices">
       <div class="price-intro">
         <h2>Your shop prices</h2>
         <p class="muted">Set the rates used for new bills. These sample products can be priced for your shop.</p>
