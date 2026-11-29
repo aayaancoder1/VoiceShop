@@ -12,13 +12,10 @@ const llm = require('./llm');
 const stt = require('./stt');
 const samples = require('./samples');
 const prices = require('./prices');
+const shop = require('./shop');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
-const SHOP = {
-  name: process.env.SHOP_NAME || 'Sharma General Store',
-  upiId: process.env.SHOP_UPI_ID || '',
-};
 const MAX_BODY = 15 * 1024 * 1024;
 
 const MIME = {
@@ -76,15 +73,21 @@ async function understand(transcript) {
 }
 
 function withReply(order, lang) {
-  return { ...order, reply: replyText(order, SHOP, lang), upi: upiLink(order, SHOP) };
+  const details = shop.get();
+  return { ...order, reply: replyText(order, details, lang), upi: upiLink(order, details) };
 }
 
 const routes = [
   ['GET', /^\/api\/health$/, async () => ({
-    ok: true, shop: SHOP,
+    ok: true, shop: shop.get(),
     understanding: llm.enabled() ? `gemini (${llm.MODEL})` : 'built-in',
     speechToText: stt.enabled() ? `sarvam (${stt.MODEL})` : 'key not set',
   })],
+  ['GET', /^\/api\/shop$/, async () => ({ shop: shop.get() })],
+  ['PATCH', /^\/api\/shop$/, async (req) => {
+    const result = shop.update(await readJson(req));
+    return result.error ? [result.status, { error: result.error }] : result;
+  }],
   ['GET', /^\/api\/catalogue$/, async () => ({ products: PRODUCTS, groups: GROUPS })],
   ['PATCH', /^\/api\/catalogue\/([\w-]+)\/price$/, async (req, [id]) => {
     const body = await readJson(req);
