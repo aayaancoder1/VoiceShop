@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="identity.css">
   <link rel="stylesheet" href="onboarding.css">
+  <link rel="stylesheet" href="shell.css">
 </head>
 <body>
   <section id="onboarding" class="onboarding" aria-label="Set up VoiceShop" hidden>
@@ -40,15 +41,36 @@
     <div class="engines" id="engines" aria-label="Services in use"></div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button role="tab" id="tabNew" aria-controls="viewNew" aria-selected="true" data-view="viewNew">New bill</button>
-    <button role="tab" id="tabBoard" aria-controls="viewBoard" aria-selected="false" tabindex="-1" data-view="viewBoard">Orders <span id="orderCount" class="count">0</span></button>
-    <button role="tab" id="tabPrices" aria-controls="viewPrices" aria-selected="false" tabindex="-1" data-view="viewPrices">Prices</button>
-  </nav>
+  <div class="app-layout">
+    <nav class="tabs" role="tablist" aria-label="Main navigation">
+      <button role="tab" id="tabHome" aria-controls="viewHome" aria-selected="true" data-view="viewHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7v9H3zM9 20v-6h6v6"/></svg>Home</button>
+      <button role="tab" id="tabNew" aria-controls="viewNew" aria-selected="false" tabindex="-1" data-view="viewNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>New bill</button>
+      <button role="tab" id="tabBoard" aria-controls="viewBoard" aria-selected="false" tabindex="-1" data-view="viewBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M8 15h8"/></svg>Orders <span id="orderCount" class="count">0</span></button>
+      <button role="tab" id="tabPrices" aria-controls="viewPrices" aria-selected="false" tabindex="-1" data-view="viewPrices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M8 4v16"/></svg>Prices</button>
+    </nav>
 
-  <main>
+    <main>
+    <section id="viewHome" class="view" role="tabpanel" aria-labelledby="tabHome">
+      <div class="home-heading"><p id="homeGreeting">Your counter</p><h2 id="homeShopName">Ready for the next order.</h2></div>
+      <div class="home-grid">
+        <section class="voice-center" aria-labelledby="voiceCenterTitle">
+          <div class="voice-header"><span id="voiceStateLabel">READY TO LISTEN</span><span class="voice-mark" aria-hidden="true">●</span></div>
+          <h3 id="voiceCenterTitle">Start with your voice.</h3>
+          <p>Speak an order, or use Wispr Flow in the field below. Check the words before making a bill.</p>
+          <div class="waveform" id="homeWaveform" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <label for="homeQuickInput">Customer order</label>
+          <textarea id="homeQuickInput" rows="3" placeholder="Do kilo aata, ek doodh…"></textarea>
+          <div class="voice-actions"><button type="button" id="homeMic" class="voice-mic" aria-label="Start listening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3ZM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></button><button type="button" id="homeReview" class="btn home-review">Review order <span aria-hidden="true">→</span></button></div>
+          <p id="homeVoiceHint" class="voice-hint" role="status">Tap the mic to speak, or type with Wispr Flow.</p>
+        </section>
+        <div class="home-side">
+          <section class="today" aria-labelledby="todayTitle"><div class="home-section-head"><h3 id="todayTitle">Today at the shop</h3><span id="todayDate"></span></div><div class="today-stats"><div><strong id="homeTodayCount">0</strong><span>orders taken</span></div><div><strong id="homeTodayTotal">₹0</strong><span>billed today</span></div></div></section>
+          <section class="recent" aria-labelledby="recentTitle"><div class="home-section-head"><h3 id="recentTitle">Current orders</h3><button type="button" id="homeAllOrders">View all</button></div><div id="homeRecent"></div></section>
+        </div>
+      </div>
+    </section>
     <!-- NEW ORDER -->
-    <section id="viewNew" class="view" role="tabpanel" aria-labelledby="tabNew">
+    <section id="viewNew" class="view hidden" role="tabpanel" aria-labelledby="tabNew">
       <div class="card" id="inputCard">
         <h2>Make a bill from a voice order</h2>
         <p class="muted">Dictate the customer's order with Wispr Flow into the box below. You can also use the mic or type it.</p>
@@ -153,7 +175,8 @@
       </div>
       <div class="price-list" id="priceList" aria-live="polite"></div>
     </section>
-  </main>
+    </main>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
