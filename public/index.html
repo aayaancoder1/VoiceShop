@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="onboarding.css">
   <link rel="stylesheet" href="shell.css">
   <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="credit.css">
 </head>
 <body>
   <section id="onboarding" class="onboarding" aria-label="Set up VoiceShop" hidden>
@@ -48,6 +49,7 @@
       <button role="tab" id="tabNew" aria-controls="viewNew" aria-selected="false" tabindex="-1" data-view="viewNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>New bill</button>
       <button role="tab" id="tabBoard" aria-controls="viewBoard" aria-selected="false" tabindex="-1" data-view="viewBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M8 15h8"/></svg>Orders <span id="orderCount" class="count">0</span></button>
       <button role="tab" id="tabPrices" aria-controls="viewPrices" aria-selected="false" tabindex="-1" data-view="viewPrices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M8 4v16"/></svg>Prices</button>
+      <button role="tab" id="tabCredit" aria-controls="viewCredit" aria-selected="false" tabindex="-1" data-view="viewCredit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5M16 15l2 2"/></svg>Udhaar</button>
       <button role="tab" id="tabShop" aria-controls="viewShop" aria-selected="false" tabindex="-1" data-view="viewShop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1-5H5L4 9ZM5 9v11h14V9M9 20v-7h6v7"/></svg>Shop</button>
     </nav>
 
@@ -195,11 +197,24 @@
         <aside class="settings-help"><h3>Voice at the counter</h3><p>Wispr Flow can type into any order field. You can always edit the transcript before making a bill.</p><details><summary>Browser mic not working?</summary><p>Use Chrome or Edge, allow microphone access, then tap the mic again. You can still type or use Wispr Flow without browser microphone access.</p></details><details><summary>Uploaded voice note needs a key?</summary><p>File transcription is optional. Play the note aloud near the mic, or dictate its contents with Wispr Flow.</p></details><button id="restartTour" type="button" class="btn">Replay first-order guide</button></aside>
       </div>
     </section>
+    <section id="viewCredit" class="view hidden" role="tabpanel" aria-labelledby="tabCredit">
+      <div class="credit-heading"><div><p>Customer credit</p><h2>Udhaar, kept clear.</h2></div><div class="credit-balance"><strong id="creditOpenTotal">₹0</strong><span>still to collect</span></div></div>
+      <div class="credit-layout">
+        <form id="creditForm" class="credit-form"><h3>Record Udhaar</h3><p>Keep a simple note when a customer will pay later.</p>
+          <label for="creditCustomer">Customer name</label><input id="creditCustomer" required maxlength="80" autocomplete="name" placeholder="e.g. Rani">
+          <label for="creditAmount">Amount in rupees</label><input id="creditAmount" required type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="0.00">
+          <label for="creditNote">What was it for? <span class="muted">(optional)</span></label><input id="creditNote" maxlength="200" placeholder="e.g. Rice and milk">
+          <button type="submit" class="btn primary">Review credit entry</button></form>
+        <section class="credit-entries" aria-labelledby="creditEntriesTitle"><div class="credit-list-head"><h3 id="creditEntriesTitle">Credit activity</h3><span id="creditEntryCount"></span></div><div id="creditList" aria-live="polite"></div></section>
+      </div>
+    </section>
     </main>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="creditDialog" class="credit-dialog" aria-labelledby="creditDialogTitle"><form method="dialog"><h2 id="creditDialogTitle">Confirm credit</h2><p id="creditDialogText"></p><div class="credit-dialog-actions"><button type="submit" value="cancel" class="btn">Go back</button><button type="submit" value="confirm" id="creditDialogConfirm" class="btn primary">Confirm</button></div></form></dialog>
   <script src="app.js"></script>
+  <script src="credit.js"></script>
   <script src="onboarding.js"></script>
 </body>
 </html>
