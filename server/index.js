@@ -13,6 +13,7 @@ const stt = require('./stt');
 const samples = require('./samples');
 const prices = require('./prices');
 const shop = require('./shop');
+const credit = require('./credit');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -86,6 +87,16 @@ const routes = [
   ['GET', /^\/api\/shop$/, async () => ({ shop: shop.get() })],
   ['PATCH', /^\/api\/shop$/, async (req) => {
     const result = shop.update(await readJson(req));
+    return result.error ? [result.status, { error: result.error }] : result;
+  }],
+  ['GET', /^\/api\/credit$/, async () => ({ entries: credit.all() })],
+  ['POST', /^\/api\/credit$/, async (req) => {
+    const result = credit.add(await readJson(req));
+    return result.error ? [result.status, { error: result.error }] : [201, result];
+  }],
+  ['PATCH', /^\/api\/credit\/([\w-]+)$/, async (req, [id]) => {
+    const body = await readJson(req);
+    const result = credit.setStatus(id, body.status);
     return result.error ? [result.status, { error: result.error }] : result;
   }],
   ['GET', /^\/api\/catalogue$/, async () => ({ products: PRODUCTS, groups: GROUPS })],
