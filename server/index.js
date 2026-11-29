@@ -5,7 +5,7 @@ const path = require('path');
 
 const { PRODUCTS, GROUPS } = require('./catalogue');
 const { parseOrderText } = require('./parser');
-const { replyText, upiLink } = require('./billing');
+const { replyText, upiLink, priceLine } = require('./billing');
 const orders = require('./orders');
 const store = require('./store');
 const llm = require('./llm');
@@ -107,6 +107,20 @@ const routes = [
   }],
   ['GET', /^\/api\/samples$/, async () => samples],
   ['GET', /^\/api\/orders$/, async () => store.all()],
+  ['POST', /^\/api\/preview$/, async (req) => {
+    const body = await readJson(req);
+    const transcript = String(body.transcript || '').trim();
+    if (!transcript) return [400, { error: 'Speak or type an order first.' }];
+    if (transcript.length > 4000) return [400, { error: 'That order is too long.' }];
+    const { parsed, engine } = await understand(transcript);
+    const items = parsed.items.map((item) => priceLine(item.productId, item.qty)).filter(Boolean);
+    return {
+      transcript, engine, items,
+      clarifications: parsed.clarifications.map((item) => ({ ...item, groupName: GROUPS[item.groupId]?.name || item.groupId })),
+      unmatched: parsed.unmatched, deliveryNote: parsed.deliveryNote,
+      total: Math.round(items.reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100,
+    };
+  }],
 
   ['POST', /^\/api\/orders$/, async (req) => {
     const body = await readJson(req);
