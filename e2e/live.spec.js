@@ -45,3 +45,14 @@ test('desktop catalogue price can be saved', async ({ page }) => {
     await page.locator('[data-price-id="atta"] button').click();
   }
 });
+
+test('spoken-style correction updates a live bill', async ({ page }) => {
+  await page.goto(baseUrl);
+  await page.locator('#transcript').fill('ek maggi');
+  await page.locator('#makeBill').click();
+  await expect(page.locator('#total')).toHaveText('₹14');
+  await page.locator('#fixText').fill('ek maggi aur');
+  await page.locator('#fixForm button').click();
+  await expect(page.locator('#total')).toHaveText('₹28');
+  await expect(page.locator('#replyText')).toContainText('₹28');
+});
