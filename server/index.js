@@ -128,6 +128,16 @@ const routes = [
     if (!transcript) return [400, { error: 'Say or paste an order first.' }];
     if (transcript.length > 4000) return [400, { error: 'That order is too long.' }];
     const { parsed, engine } = await understand(transcript);
+    if (body.choices && typeof body.choices === 'object') {
+      const remaining = [];
+      for (const question of parsed.clarifications) {
+        const selected = body.choices[question.groupId];
+        if (!selected) { remaining.push(question); continue; }
+        if (!question.options.includes(selected)) return [400, { error: `That ${question.groupId} choice is not available.` }];
+        parsed.items.push({ productId: selected, qty: question.qty, heard: question.heard });
+      }
+      parsed.clarifications = remaining;
+    }
     const order = orders.createOrder({ transcript, parsed, engine, source: body.source, customer: body.customer, phone: body.phone, language: body.language });
     return [201, withReply(order, body.replyLang)];
   }],
