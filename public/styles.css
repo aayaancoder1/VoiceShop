@@ -1,25 +1,18 @@
 :root {
-  --bg: #faf8f3;
-  --card: #ffffff;
-  --ink: #1c1917;
-  --muted: #6b645c;
-  --line: #e7e2d9;
-  --brand: #047857;
+  --bg: #f5f4ed;
+  --card: #fffefa;
+  --ink: #202722;
+  --muted: #59645c;
+  --line: #c8d0c7;
+  --brand: #185b44;
   --brand-ink: #ffffff;
-  --brand-soft: #d1fae5;
-  --accent: #fbbf24;
-  --warn-bg: #fef3c7;
-  --warn-ink: #78350f;
+  --brand-soft: #edf3e8;
+  --accent: #d8aa42;
+  --warn-bg: #fff0c6;
+  --warn-ink: #4b350d;
   --wa: #1fa855;
-  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 24px rgba(0,0,0,.06);
+  --shadow: none;
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12110f; --card: #1c1a17; --ink: #f5f2ec; --muted: #a8a196; --line: #33302b;
-    --brand: #10b981; --brand-ink: #062b1f; --brand-soft: #0b3b2c; --warn-bg: #3b2a0a; --warn-ink: #fcd38d;
-    --shadow: none; color-scheme: dark;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -158,3 +151,57 @@ input:focus, select:focus, textarea:focus, button:focus-visible, .btn:focus-visi
   .line { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .mic.listening .mic-ring { animation: none; opacity: .6; } }
+
+/* Counter ledger: ruled groups, flat controls, and compact scanning. */
+::selection { background: #c5e5d1; color: #102a20; }
+.top { border-bottom: 1px solid var(--line); min-height: 74px; padding: 14px 24px; }
+.brand h1 { letter-spacing: -.035em; }
+.engines { font-size: .76rem; color: var(--muted); }
+.pill { display: none; }
+.pill.on { display: inline; border: 0; background: none; padding: 0; color: var(--muted); }
+.pill.on::before { content: '●'; color: var(--brand); margin-right: 6px; }
+.tabs { gap: 24px; border-bottom: 1px solid var(--line); }
+.tabs button { flex: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); padding: 13px 0 10px; }
+.tabs button[aria-selected="true"] { background: none; color: var(--brand); border-color: var(--brand); }
+.count { border-radius: 3px; background: #dce8dc; color: var(--ink); }
+#viewNew { margin: 0; }
+.card { border-radius: 0; padding: 24px; }
+h2 { font-size: 1.5rem; letter-spacing: -.035em; }
+input, select, textarea { border-color: #aeb9ae; background: #fff; border-radius: 4px; }
+.btn { border-radius: 4px; min-height: 44px; transition: background-color .14s ease, color .14s ease, transform .12s cubic-bezier(.23,1,.32,1); }
+.btn:active, .tabs button:active { transform: scale(.98); }
+.btn.primary { background: var(--brand); }
+.btn.whatsapp { background: var(--brand); border-color: var(--brand); }
+.flow-tip { background: #edf3e8; border: 1px solid #cbdfc6; border-radius: 0; color: #28533a; }
+.mic-row { padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mic { width: 64px; height: 64px; box-shadow: none; }
+.mic svg { width: 32px; height: 32px; }
+.mic-ring { display: none; }
+.mic.listening .mic-ring { display: block; animation: none; opacity: 1; }
+.chip { border-radius: 0; color: var(--muted); background: none; padding: 0; }
+.heard { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.heard p { border-radius: 0; }
+.question { border-width: 1px; border-radius: 0; }
+.item { border-bottom-style: solid; padding: 13px 0; }
+.qty button { border-radius: 4px; width: 40px; height: 40px; }
+.warn { border-radius: 0; }
+.total-row { border-top: 2px solid var(--ink); padding: 14px 0; }
+.fix { border-radius: 0; }
+.reply { border-top: 1px solid var(--line); padding-top: 18px; }
+.reply pre { border: 1px solid #ceddce; border-radius: 0; background: #eef5ee; color: var(--ink); }
+.seg { border-radius: 0; }
+.col, .ocard { border-radius: 0; box-shadow: none; }
+.col h3 { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.toast { border-radius: 0; }
+@media (max-width: 620px) {
+  .top { padding: 14px 16px; min-height: 68px; }
+  .engines { display: none; }
+  main { padding: 16px; }
+  .card { padding: 18px; }
+  h2 { font-size: 1.35rem; }
+  .mic { width: 56px; height: 56px; }
+  .reply .row.between { align-items: start; gap: 6px; }
+  .seg { width: 100%; }
+  .seg button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
