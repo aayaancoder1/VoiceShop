@@ -1,0 +1,66 @@
+const { test, expect } = require('@playwright/test');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const pageUrl = pathToFileURL(path.join(__dirname, '..', 'public', 'index.html')).href;
+
+test.beforeEach(async ({ page }) => {
+  // Keep UI checks usable where localhost traffic is restricted.
+  await page.addInitScript(() => {
+    const products = [{ id: 'atta', name: 'Atta (loose)', price: 45, sellBy: 'kg', aliases: [] }];
+    const orders = [];
+    window.fetch = async (url, options = {}) => {
+      const path = String(url);
+      let body;
+      if (path === '/api/health') body = { shop: { name: 'Test Kirana' }, understanding: 'built-in', speechToText: 'key not set' };
+      else if (path === '/api/samples') body = [{ id: 'sample', label: 'Atta order', transcript: 'do kilo aata', customer: 'Rani' }];
+      else if (path === '/api/catalogue') body = { products, groups: {} };
+      else if (path === '/api/orders' && options.method === 'POST') {
+        const input = JSON.parse(options.body);
+        const product = products[0];
+        body = {
+          id: 'VS-101', customer: input.customer, phone: input.phone, transcript: input.transcript,
+          status: 'new', createdAt: new Date().toISOString(), source: input.source,
+          items: [{ productId: 'atta', name: product.name, sellBy: 'kg', qty: 2, unitPrice: product.price, lineTotal: product.price * 2 }],
+          clarifications: [], unmatched: [], deliveryNote: '', engine: 'built-in', total: product.price * 2,
+          reply: 'Atta 2 kg = ₹90', upi: 'upi://pay',
+        };
+        orders.unshift(body);
+      } else if (path === '/api/orders') body = orders;
+      else if (path.endsWith('/price') && options.method === 'PATCH') {
+        products[0].price = Number(JSON.parse(options.body).price);
+        body = { product: products[0] };
+      } else if (path === '/api/orders/VS-101' && options.method === 'PATCH') {
+        orders[0].status = JSON.parse(options.body).status;
+        body = orders[0];
+      } else body = orders[0];
+      return { ok: true, json: async () => body };
+    };
+  });
+});
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+  test(`bill and price flow at ${viewport.width}px`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize(viewport);
+    await page.goto(pageUrl);
+    await expect(page.locator('#shopName')).toHaveText('Test Kirana');
+    await page.getByRole('tab', { name: 'Prices' }).click();
+    await page.locator('#price-atta').fill('52');
+    await page.locator('[data-price-id="atta"] button').click();
+    await expect(page.locator('.price-feedback')).toContainText('₹52');
+    await page.getByRole('tab', { name: 'New bill' }).click();
+    await page.locator('#transcript').fill('do kilo aata');
+    await page.locator('#customer').fill('Rani');
+    await page.locator('#makeBill').click();
+    await expect(page.locator('#orderTitle')).toContainText('Rani');
+    await expect(page.locator('#total')).toHaveText('₹104');
+    await page.locator('#packedBtn').click();
+    await expect(page.locator('#orderMeta')).toContainText('Packed');
+    await page.getByRole('tab', { name: /Orders/ }).click();
+    await expect(page.locator('#viewBoard')).toContainText('Rani');
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
