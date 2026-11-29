@@ -33,9 +33,10 @@
     data.completed = true;
     save();
     close();
-    document.querySelector('#shopName').textContent = data.shopName || 'Sharma General Store';
-    document.querySelector('#lang').value = data.language;
-    state.replyLang = data.replyLanguage;
+    try {
+      const response = await fetch('/api/shop');
+      if (response.ok) showShopSettings((await response.json()).shop);
+    } catch { /* The app remains usable with its last loaded shop details. */ }
     if (createdOrder) { showOrder(createdOrder); switchView('viewNew'); }
     else switchView('viewHome');
   }
