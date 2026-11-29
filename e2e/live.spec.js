@@ -96,3 +96,27 @@ test('shop preferences save and reload', async ({ page }) => {
     await page.locator('#saveSettings').click();
   }
 });
+
+test('Udhaar entry requires confirmation and can be settled', async ({ page }) => {
+  const customer = `Demo Credit ${Date.now()}`;
+  await page.goto(baseUrl);
+  await page.getByRole('tab', { name: 'Udhaar' }).click();
+  await page.locator('#creditCustomer').fill(customer);
+  await page.locator('#creditAmount').fill('47');
+  await page.locator('#creditNote').fill('Sample groceries');
+  await page.locator('#creditForm button').click();
+  await expect(page.locator('#creditDialog')).toBeVisible();
+  await page.locator('#creditDialog button[value="cancel"]').click();
+  await expect(page.locator('#creditList')).not.toContainText(customer);
+  await page.locator('#creditForm button').click();
+  await page.locator('#creditDialogConfirm').click();
+  const row = page.locator('.credit-entry').filter({ hasText: customer }).first();
+  await expect(row).toContainText('₹47');
+  await row.getByRole('button', { name: 'Mark settled' }).click();
+  await expect(page.locator('#creditDialog')).toBeVisible();
+  await page.locator('#creditDialogConfirm').click();
+  await expect(row).toContainText('Settled');
+  await page.reload();
+  await page.getByRole('tab', { name: 'Udhaar' }).click();
+  await expect(page.locator('.credit-entry').filter({ hasText: customer }).first()).toContainText('Settled');
+});

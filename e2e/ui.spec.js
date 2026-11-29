@@ -16,6 +16,7 @@ test.beforeEach(async ({ page }) => {
       if (path === '/api/health') body = { shop: { name: 'Test Kirana' }, understanding: 'built-in', speechToText: 'key not set' };
       else if (path === '/api/samples') body = [{ id: 'sample', label: 'Atta order', transcript: 'do kilo aata', customer: 'Rani' }];
       else if (path === '/api/catalogue') body = { products, groups: {} };
+      else if (path === '/api/credit') body = { entries: [] };
       else if (path === '/api/orders' && options.method === 'POST') {
         const input = JSON.parse(options.body);
         const product = products[0];
