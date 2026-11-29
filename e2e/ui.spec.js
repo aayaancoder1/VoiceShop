@@ -56,10 +56,15 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await page.locator('#makeBill').click();
     await expect(page.locator('#orderTitle')).toContainText('Rani');
     await expect(page.locator('#total')).toHaveText('₹104');
+    await expect(page.locator('#inputCard')).toBeHidden();
     await page.locator('#packedBtn').click();
     await expect(page.locator('#orderMeta')).toContainText('Packed');
     await page.getByRole('tab', { name: /Orders/ }).click();
     await expect(page.locator('#viewBoard')).toContainText('Rani');
+    await page.locator('[data-open="VS-101"]').click();
+    await page.locator('#newOrderBtn').click();
+    await expect(page.locator('#inputCard')).toBeVisible();
+    await expect(page.locator('#transcript')).toBeEmpty();
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
