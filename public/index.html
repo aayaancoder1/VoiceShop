@@ -24,6 +24,7 @@
   <nav class="tabs" role="tablist">
     <button role="tab" id="tabNew" aria-selected="true" data-view="viewNew">New bill</button>
     <button role="tab" id="tabBoard" aria-selected="false" data-view="viewBoard">Orders <span id="orderCount" class="count">0</span></button>
+    <button role="tab" id="tabPrices" aria-selected="false" data-view="viewPrices">Prices</button>
   </nav>
 
   <main>
@@ -125,6 +126,13 @@
     <!-- BOARD -->
     <section id="viewBoard" class="view hidden">
       <div class="board" id="board"></div>
+    </section>
+    <section id="viewPrices" class="view hidden">
+      <div class="price-intro">
+        <h2>Your shop prices</h2>
+        <p class="muted">Set the rates used for new bills. These sample products can be priced for your shop.</p>
+      </div>
+      <div class="price-list" id="priceList" aria-live="polite"></div>
     </section>
   </main>
 

@@ -313,8 +313,49 @@ $('#board').addEventListener('click', async (e) => {
 function switchView(id) {
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === id)));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== id));
+  if (id === 'viewPrices') renderPrices();
 }
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
+
+// Prices are edited one product at a time so an interrupted save never loses the whole list.
+function renderPrices() {
+  const products = Object.values(catalogue);
+  $('#priceList').innerHTML = products.length ? products.map((product) => `
+    <form class="price-row" data-price-id="${esc(product.id)}">
+      <label for="price-${esc(product.id)}">
+        <strong>${esc(product.name)}</strong>
+        <span class="small muted">per ${product.sellBy === 'kg' ? 'kg' : 'piece'}</span>
+      </label>
+      <div class="price-controls">
+        <span aria-hidden="true">₹</span>
+        <input id="price-${esc(product.id)}" name="price" type="number" min="0.01" max="100000" step="0.01" required value="${product.price}" inputmode="decimal">
+        <button class="btn" type="submit">Save</button>
+      </div>
+      <p class="price-feedback small" role="status"></p>
+    </form>`).join('') : '<p class="muted">Prices will appear when the shop catalogue loads.</p>';
+}
+
+$('#priceList').addEventListener('submit', async (event) => {
+  const form = event.target.closest('[data-price-id]');
+  if (!form) return;
+  event.preventDefault();
+  const input = form.elements.price;
+  const feedback = form.querySelector('.price-feedback');
+  const button = form.querySelector('button');
+  button.disabled = true;
+  feedback.textContent = 'Saving…';
+  try {
+    const result = await api(`/api/catalogue/${form.dataset.priceId}/price`, {
+      method: 'PATCH', body: JSON.stringify({ price: input.value }),
+    });
+    catalogue[result.product.id] = result.product;
+    feedback.textContent = `Saved at ${rupees(result.product.price)}`;
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // ---------- start ----------
 (async function init() {
@@ -329,6 +370,7 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
     state.samples = samples;
     $('#sampleSelect').insertAdjacentHTML('beforeend', samples.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join(''));
     catalogue = Object.fromEntries(cat.products.map((p) => [p.id, p]));
+    renderPrices();
   } catch (err) {
     toast(`Could not reach the server: ${err.message}`);
   }
