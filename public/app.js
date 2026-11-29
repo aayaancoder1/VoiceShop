@@ -92,8 +92,13 @@ $('#micBtn').addEventListener('click', () => {
     lang: $('#lang').value,
     stateEl: $('#micState'),
     onText: (t) => { $('#transcript').value = t; },
-    onDone: (t) => { if (t) { $('#transcript').value = t; makeBill('live_mic'); } },
+    onDone: (t) => {
+      $('#inputCard').classList.remove('is-listening');
+      $('#captureStatus').textContent = t ? 'Heard you' : 'Ready';
+      if (t) { $('#transcript').value = t; makeBill('live_mic'); }
+    },
   });
+  if (activeRec) { $('#inputCard').classList.add('is-listening'); $('#captureStatus').textContent = 'Listening'; }
 });
 
 $('#sampleSelect').addEventListener('change', (e) => {
@@ -124,37 +129,101 @@ $('#audioFile').addEventListener('change', async (e) => {
 });
 
 $('#makeBill').addEventListener('click', () => makeBill('text'));
+$('#transcript').addEventListener('input', () => {
+  state.preview = null;
+  state.previewChoices = {};
+  $('#draftPreview').classList.add('hidden');
+  $('#viewNew').classList.remove('has-preview');
+  $('#captureStatus').textContent = 'Edited';
+});
+
+function renderDraftPreview() {
+  const preview = state.preview;
+  const choices = state.previewChoices || {};
+  const chosenItems = preview.clarifications.map((question) => {
+    const product = state.catalogue.find((item) => item.id === choices[question.groupId]);
+    if (!product) return null;
+    const unitPrice = Number(product.price);
+    return { ...product, qty: question.qty, unitPrice, lineTotal: unitPrice * question.qty };
+  }).filter(Boolean);
+  const items = [...preview.items, ...chosenItems];
+  $('#draftItems').innerHTML = items.length ? items.map((item) => `<li><span><strong>${esc(item.name)}</strong><small>${esc(qtyText(item))} × ${rupees(item.unitPrice)}</small></span><b>${rupees(item.lineTotal)}</b></li>`).join('') : '<li>No priced items recognized yet.</li>';
+  $('#draftTotal').textContent = rupees(items.reduce((sum, item) => sum + item.lineTotal, 0));
+  $('#draftQuestions').innerHTML = preview.clarifications.map((question) => `<div class="draft-choice"><p>Which ${esc(question.groupName)}? ${esc(question.qty)} requested</p><div class="draft-choice-options">${question.options.map((id) => {
+    const product = state.catalogue.find((item) => item.id === id);
+    return product ? `<button type="button" data-choice-group="${esc(question.groupId)}" data-choice-product="${esc(id)}" aria-pressed="${choices[question.groupId] === id}">${esc(product.name)} · ${rupees(product.price)}</button>` : '';
+  }).join('')}</div></div>`).join('');
+  $('#draftQuestions').classList.toggle('hidden', !preview.clarifications.length);
+  $('#confirmBill').disabled = !items.length && !preview.clarifications.length;
+}
+
+$('#draftQuestions').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-choice-product]');
+  if (!button || !state.preview) return;
+  state.previewChoices[button.dataset.choiceGroup] = button.dataset.choiceProduct;
+  renderDraftPreview();
+});
 
 async function makeBill(source) {
   const transcript = $('#transcript').value.trim();
   if (!transcript) { toast('Speak, upload or paste an order first.'); return; }
   const btn = $('#makeBill');
   btn.disabled = true;
-  btn.textContent = 'Reading the order…';
+  btn.textContent = 'Interpreting…';
+  $('#inputCard').classList.add('is-processing');
+  $('#captureStatus').textContent = 'Interpreting';
   try {
-    const order = await api('/api/orders', {
-      method: 'POST',
-      body: JSON.stringify({ transcript, source, customer: $('#customer').value, phone: $('#phone').value, language: $('#lang').value, replyLang: state.replyLang }),
-    });
-    showOrder(order);
-    $('#feedback').textContent = '';
-    if (state.shop?.voiceFeedback !== false) {
-      if (order.clarifications.length) speak(`Ek sawaal: ${order.clarifications[0].groupName} kaunsa?`);
-      else speak(spokenTotal(order));
-    }
-    refreshBoard();
+    const preview = await api('/api/preview', { method: 'POST', body: JSON.stringify({ transcript }) });
+    state.preview = preview;
+    state.previewChoices = {};
+    state.previewSource = source;
+    renderDraftPreview();
+    $('#draftDelivery').textContent = preview.deliveryNote || '';
+    $('#draftDelivery').classList.toggle('hidden', !preview.deliveryNote);
+    $('#draftUnmatched').textContent = preview.unmatched.length ? `Not found in your catalogue: ${preview.unmatched.join(', ')}` : '';
+    $('#draftUnmatched').classList.toggle('hidden', !preview.unmatched.length);
+    $('#draftPreview').classList.remove('hidden');
+    $('#viewNew').classList.add('has-preview');
+    $('#captureStatus').textContent = 'Ready to review';
+    if (window.innerWidth < 1050) $('#draftPreview').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
   } catch (err) {
     toast(err.message);
+    $('#captureStatus').textContent = 'Could not interpret';
   } finally {
+    $('#inputCard').classList.remove('is-processing');
     btn.disabled = false;
-    btn.textContent = 'Make bill';
+    btn.textContent = 'Review interpretation';
   }
 }
+
+$('#confirmBill').addEventListener('click', async () => {
+  if (!state.preview) return;
+  const button = $('#confirmBill');
+  button.disabled = true;
+  button.textContent = 'Saving bill…';
+  try {
+    const order = await api('/api/orders', { method: 'POST', body: JSON.stringify({
+      transcript: state.preview.transcript, source: state.previewSource,
+      choices: state.previewChoices,
+      customer: $('#customer').value, phone: $('#phone').value,
+      language: $('#lang').value, replyLang: state.replyLang,
+    }) });
+    showOrder(order);
+    $('#feedback').textContent = '';
+    if (state.shop?.voiceFeedback !== false) speak(order.clarifications.length ? `Ek sawaal: ${order.clarifications[0].groupName} kaunsa?` : spokenTotal(order));
+    refreshBoard();
+  } catch (error) { toast(`Could not save bill: ${error.message}`); }
+  finally { button.disabled = false; button.textContent = 'Confirm and save bill'; }
+});
 
 // ---------- order view ----------
 function showOrder(order) {
   state.order = order;
+  state.preview = null;
   $('#inputCard').classList.add('hidden');
+  $('#draftPreview').classList.add('hidden');
+  $('#viewNew').classList.remove('has-preview');
+  $('#viewNew').classList.add('has-order');
   $('#orderCard').classList.remove('hidden');
   $('#orderTitle').textContent = `${order.id}${order.customer ? ` · ${order.customer}` : ''}`;
   $('#orderMeta').textContent = `${new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${STATUS_LABEL[order.status]}`;
@@ -296,8 +365,12 @@ $('#packedBtn').addEventListener('click', async () => {
 
 $('#newOrderBtn').addEventListener('click', () => {
   state.order = null;
+  state.preview = null;
   $('#orderCard').classList.add('hidden');
+  $('#draftPreview').classList.add('hidden');
   $('#inputCard').classList.remove('hidden');
+  $('#viewNew').classList.remove('has-order', 'has-preview');
+  $('#captureStatus').textContent = 'Ready';
   ['#transcript', '#customer', '#phone'].forEach((s) => { $(s).value = ''; });
   $('#transcript').focus();
 });
@@ -338,7 +411,10 @@ $('#homeReview').addEventListener('click', () => {
   $('#transcript').value = transcript;
   $('#inputCard').classList.remove('hidden');
   $('#orderCard').classList.add('hidden');
+  $('#draftPreview').classList.add('hidden');
+  $('#viewNew').classList.remove('has-preview', 'has-order');
   state.order = null;
+  state.preview = null;
   switchView('viewNew');
   $('#transcript').focus();
   $('#voiceStateLabel').textContent = 'READY TO LISTEN';
@@ -506,6 +582,7 @@ $('#priceList').addEventListener('submit', async (event) => {
     state.samples = samples;
     $('#sampleSelect').insertAdjacentHTML('beforeend', samples.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join(''));
     catalogue = Object.fromEntries(cat.products.map((p) => [p.id, p]));
+    state.catalogue = cat.products;
     renderPrices();
   } catch (err) {
     toast(`Could not reach the server: ${err.message}`);
